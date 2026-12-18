@@ -1,0 +1,109 @@
+# M87 settings page
+
+`m87-settings.html` is one offline file: open it in **Chrome or Edge** (or another Chromium browser) and click
+**Connect**. Nothing needs installing, and no script runs outside the browser. The public repository serves the same
+file as its GitHub Pages site (`docs/index.html`).
+
+- **On the original firmware** (found by its CRC, `0xE8EEF457` = v1.0.0.7) the page offers only **Install the M87
+  firmware** and sends nothing else.
+- **On our firmware** (`firmware/`) it shows every card the keyboard's settings protocol has (`KB_CFG_PROTO`, 19 now);
+  an older firmware gets the cards it supports and a note on the rest.
+
+## Connecting
+- **USB cable**: everything, including installing firmware, animations and the font pack.
+- **Bluetooth**: once the keyboard is paired with the computer, Connect lists it too (Chrome on Windows names it
+  "Unknown Device (320F:5055)"; the page accepts it when it answers like our firmware). Everything except firmware
+  updates and "Load from keyboard" (animations), which need the cable.
+- **Not through the 2.4 GHz dongle** (parked 2026-12-18): the stock dongle forwards VIA commands to the keyboard but
+  never accepted our firmware's replies, reset itself after ~1 s and then typed stray keys
+  ([../docs/DONGLE_PROTOCOL.md](../docs/DONGLE_PROTOCOL.md), "Tunnel parked"). The page doesn't list the dongle.
+  `m87-settings.html?via` still offers the keyboard's own USB VIA interface (the 0xF5 framing in
+  `firmware/src/via_frame.h`), for testing.
+- **Auto-connect** (on by default): once the browser has allowed the keyboard (one Connect click the first time), the
+  page connects when it opens and when the keyboard is plugged in.
+- `?demo` runs against a simulated keyboard; `?demo&stock` simulates one on the original firmware (the installer from
+  start to end).
+
+Settings live in the keyboard, so a computer that can't run the page doesn't need it.
+
+## Cards
+- **Install the M87 firmware** (original firmware, by cable, switch on USB): writes the image in `firmware/release/`
+  (built into the page; `release.json` says which), the same way the maker's updater does, then reconnects, checks
+  that the new firmware runs and that its CRC matches, and installs the font pack. About a minute. The keyboard writes
+  the new image into its other firmware slot and only switches after the last block checks out, so an interrupted
+  install leaves the old firmware running. `ui/ota.js` is a port of `flasher/m87flash.py` and refuses what the flasher
+  refuses (`firmware/host/check_ota_js.py`, then `await M87otaCheck()` in the console). **Firmware update** (bottom
+  of the page) shows the running and the page's firmware and installs the page's over ours.
+- **Keymap**: a picture of the board, base and Fn layer. Click a key, or press it on the keyboard ("Select by
+  pressing", on by default), then choose what it sends. Keys changed from stock and changes not yet sent are marked.
+  The knob has three entries: press, turn left, turn right.
+- **Knob**: presses per click (1-8; Windows moves the volume 2 per press) and direction.
+- **Screen**: page (status pages 1-4 / animation 1 / animation 2), boot animation on/off, frame delay (0 = the
+  animation's own), screen brightness (10 levels; Fn + knob on the keyboard by default), and the **Font pack** (the screen fonts' pixels, stored apart from the firmware: **Install** if the card says it's
+  missing; the installer does it by itself). Fn+End / Fn+Home change the page on the keyboard too.
+- **Screen builder**: up to 4 status pages on a 12 x 6 grid. Drag a widget from the strip onto the preview (or click it
+  to place it in the first free spot), drag widgets to move them, drag the right / bottom edge or the corner to resize;
+  places that are taken or too small turn red (panels and lines may overlap others). Widgets: clock, date, seconds
+  ring, lock lights, WPM, keys today, WPM graph, connection, Win / Mac, battery, signal, text, panel, line. Click a
+  widget for its options: font (Rounded, Seven-segment, IBM VGA, Jost, Nixie), colour slot, and per type 12-hour /
+  seconds / colon colour, date format, ring number, which lock lights, battery percentage, signal dBm, custom text
+  (A-Z 0-9 . , - / : %, 16 characters, 4 texts). Theme: presets (Midnight, Amber, Phosphor, Paper, Ocean, Sunset) or
+  each of the 8 colours. The preview is the keyboard's own renderer (`ui/screen.js`, a copy of
+  `firmware/src/lcd_status.c`, fonts from `ui/fonts.js`), so it shows the keyboard's pixels, with the keyboard's live
+  state (lock lights, connection, battery, signal, WPM, keys today; command 0x2D, once a second). **Cancel** puts the
+  saved layout back, **Show on keyboard** sends it without saving, **Save to keyboard** stores it. **Keyboard clock**:
+  the time the keyboard keeps, **Set from this computer**, and (on by default) setting it each time the page connects.
+- **Animations**: the two animation pages and the boot animation from GIFs, animated WebP / PNG or a picture (the two
+  animations share 69 frames, the boot animation has 50; a longer GIF is thinned out evenly and keeps its length), fill
+  or fit, a preview in the screen's own colours, or **Make one with AI** (a prompt for a canvas draw function, run in a
+  sandboxed worker with no access to the keyboard, the page or the network). **Install on keyboard** writes and checks
+  every frame (a few minutes). **Load from keyboard** reads back what is there (cable only). **Factory animations…** /
+  **Original boot animation…** put the maker's back from a backup of the screen memory, so make one **before** your
+  first install: `python flasher/m87flash.py dump external backups/external_1.bin` (8 MB, read-only; `pip install
+  hidapi`). Same from the command line: `tools/m87anim.py`.
+- **RGB lighting**: on / off, effect (Solid, Breathe, Wave, Spiral, Reactive, Ripple, Stars, Custom), colour,
+  saturation, brightness, speed, colour range, background under reactive / ripple / stars, ripple distance, fade,
+  current cap (300 / 600 mA / off), colour balance. **Edge lights** and **Middle strip**: follow the keys, own colour,
+  breathe or chase, with their own brightness, speed and direction. **Presets**: 8 kept on the keyboard (Fn+PgUp /
+  PgDn). **Custom** plays one of 4 scenes: layers of effects on chosen keys and areas, written as JSON
+  ([../docs/SCENES.md](../docs/SCENES.md)), started from any built-in effect, from **Ready-made…** (the repository's
+  `scenes/` folder, built in) or described in your own words ("What do you want?" + **Copy AI prompt**). **At
+  start-up**: lighting played once at power-on, with **Preview**. Every change shows on the keyboard at once; Save
+  keeps it, Cancel puts back what it showed before.
+- **Key test**: how many keys the keyboard reads as held right now, the most at once since Reset (and which), and how
+  many reached the computer (click the test box first). The keyboard side polls the debounced key state (command 0x25)
+  every 30 ms while the card is on screen, so it shows every key, Fn and the knob press included. **Keys sent at once**
+  switches n-key rollover (on by default) off and back on; a BIOS always gets 6 keys. **Computer**: Windows or Mac
+  (Alt and the Windows key swap places; Fn+Tab on the keyboard).
+- **Save to keyboard** (each card) sends its part, the keyboard checks it (CRC and every value) and stores it in its
+  own flash (0xE0000), then the page reads it back. **Reset all to stock** = the shortcut sheet
+  ([../docs/STOCK_SHORTCUTS.md](../docs/STOCK_SHORTCUTS.md)); on the keyboard itself, hold Fn+Esc for 3 s.
+- **Fn shortcuts** lists the Fn layer; **Backup** saves / loads everything as a file; **Recovery** explains safe mode
+  and the way back to the original firmware; **Diagnostics** shows the stored record.
+
+## Files
+Everything the page exports is one format, `name.m87.json` (`{"format": "m87", "version": 1, "kind": "scene" |
+"startup" | "settings", ...}`, [../docs/SCENES.md](../docs/SCENES.md) "Files"). Every **Import…** reads any of them
+(and the older `.m87scene.json` and settings files), says what the file holds and what will happen, and uses it only
+on OK. Settings backups carry the keymaps, knob, screen and lighting (not the LED places, which belong to the board).
+
+## Browsers
+WebHID (USB access from a page) exists only in Chromium browsers on computers. **Firefox and Safari don't have it**,
+so the page shows a red banner there instead of connecting. A company policy can also switch WebHID off in Chrome or
+Edge; the banner says so. Opening the file from disk works; if a browser refuses that, serve the folder
+(`python -m http.server 8765 --directory webui`) and open `http://localhost:8765/m87-settings.html`.
+
+## Building
+```
+python webui/build.py          # ui/ + the vendored kit + firmware/release/ -> m87-settings.html
+```
+Don't edit `m87-settings.html` itself: `firmware/host/test_cfg.py` fails when it isn't built from the current sources.
+`ui/body.html`, `ui/device.js`, `ui/device.css` are this page, plus `ui/screen.js` (the status-page renderer),
+`ui/ota.js` (the installer) and `ui/fonts.js` (generated by `firmware/host/gen_font.py`, do not edit); `ui/kit/` is a
+vendored copy of the device-web-ui kit and `tools/embed_ui.py` its page builder. `build.py` checks the release image
+against `release.json` and the flasher's rules, and builds `scenes/*.m87scene.json` in as Ready-made. The stock defaults
+for `?demo` come from `firmware/host/gen_keymap.py` at build time; the real keyboard's defaults are always read from
+the keyboard. The protocol is described in `firmware/src/kb_cfg.h`.
+
+Console checks (open the page, then in DevTools): `M87parity()` (renderer vs. firmware cases from
+`firmware/host/check_parity.py`), `M87sceneCheck()` (scenes), `await M87otaCheck()` (installer).

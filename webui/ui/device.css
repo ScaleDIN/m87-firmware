@@ -1,0 +1,172 @@
+/* M87 settings page extras. Kit tokens only. */
+.bar h2{margin:0}
+.pk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);cursor:pointer;white-space:nowrap}
+
+/* keyboard picture: 18.25 x 6.25 key units, scaled to the card width (no sideways scroll at 375 px) */
+.kbw{container-type:inline-size;margin:8px 0 10px}
+.kb{position:relative;width:100%;aspect-ratio:18.25/6.25;--u:calc(100cqw / 18.25)}
+.kb .k,.kb .scr{position:absolute;left:calc(var(--x) * var(--u));top:calc(var(--y) * var(--u));
+ width:calc(var(--w) * var(--u) - 3px);height:calc(var(--u) - 3px)}
+.kb .k{margin:0;padding:0 2px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:5px;
+ font-size:clamp(7px,calc(var(--u) * .3),13px);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.kb .k:hover{border-color:var(--mut)}
+.kb .k.chg{border-color:var(--c2)}
+.kb .k.edt{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.kb .k.fb{color:var(--mut);opacity:.7}
+.kb .k.na{color:var(--mut);font-style:italic}
+.kb .k.sel{background:var(--sel);outline:2px solid var(--acc);outline-offset:1px}
+.kb .k.dn{background:var(--acc);color:#fff}
+.kb .knob{border-radius:50%;font-size:clamp(9px,calc(var(--u) * .45),18px)}
+.kb .scr{border:1px dashed var(--line);border-radius:5px;color:var(--mut);display:flex;align-items:center;justify-content:center;
+ font-size:clamp(7px,calc(var(--u) * .28),12px)}
+
+/* key editor: fixed height, so picking keys never moves the buttons below */
+.ed{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:7.6em}
+.edh{display:flex;align-items:center;gap:10px;min-height:30px;white-space:nowrap}   /* one line in every state */
+.edh #edKey{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.edh .kseg{flex:none}
+.edh #edWhere{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 0}
+@media (max-width:600px){.edh #edWhere{display:none}}
+.edh .kseg button{margin:0;padding:2px 10px;font-size:13px}
+.edr{display:flex;gap:8px;align-items:center;margin-top:6px}
+.edr select{flex:1;max-width:none;min-width:0;height:30px}
+.edr button{margin:0}
+.edn{font-size:13px;margin-top:6px;min-height:2.8em;line-height:1.4}
+
+.lgd{font-size:12px;margin:8px 0 2px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid var(--line);vertical-align:-2px;margin-right:2px}
+.sw.chg{border-color:var(--c2)}.sw.edt{border-color:var(--acc)}.sw.fn{border-color:var(--line);background:var(--grid)}
+.acts{margin-top:8px}
+.seg.edt button{border-color:var(--acc)}
+#diag th{width:9em}
+
+/* no WebHID: impossible to miss */
+.nohid{border:2px solid var(--bad)}
+.nohid h2{color:var(--bad);font-size:17px;text-transform:none;letter-spacing:0}
+.nohid p{margin:8px 0 0}
+.nohid a{color:inherit;text-decoration:underline}
+/* the firmware installer: a keyboard on the original firmware, or an update the page carries */
+.fwcard{border:2px solid var(--acc)}
+.fwcard h2{color:var(--acc);font-size:17px;text-transform:none;letter-spacing:0}
+.fwcard p{margin:8px 0 0}
+#fwinst{font-weight:600}
+#fwprog{flex:1;min-width:120px}
+#fwtab th{width:9em}
+
+
+/* screen builder: the canvas is the keyboard's 240 x 135 pixels, enlarged; the overlay holds the widget boxes */
+.sbw{position:relative;width:100%;max-width:720px;aspect-ratio:240/135;margin:10px auto 8px;border-radius:6px;overflow:hidden;
+ background:#000;touch-action:none;user-select:none}
+.sbw canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.sbov{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.07) 1px,transparent 1px),
+ linear-gradient(to bottom,rgba(255,255,255,.07) 1px,transparent 1px);background-size:calc(100% / 12) calc(100% / 6)}
+.sbov.nogrid{background-image:none}
+.sbi{position:absolute;box-sizing:border-box;border:1px dashed rgba(255,255,255,.28);cursor:grab}
+.sbi:hover{border-color:rgba(255,255,255,.6)}
+.sbi.sel{border:2px solid var(--acc);cursor:move}
+.sbi.bad{border:2px solid var(--bad);background:rgba(255,40,40,.18)}
+.sbi .h{position:absolute;background:var(--acc);border-radius:2px}
+.sbi .h.r{right:-4px;top:50%;width:8px;height:18px;margin-top:-9px;cursor:ew-resize}
+.sbi .h.b{bottom:-4px;left:50%;height:8px;width:18px;margin-left:-9px;cursor:ns-resize}
+.sbi .h.rb{right:-5px;bottom:-5px;width:10px;height:10px;cursor:nwse-resize}
+.sbi .tag{position:absolute;left:2px;top:1px;font-size:10px;color:#fff;background:rgba(0,0,0,.55);padding:0 3px;border-radius:2px;pointer-events:none}
+.sbstrip{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.sbstrip button{margin:0;padding:4px 10px;font-size:13px;cursor:grab}
+.sbghost{position:fixed;pointer-events:none;z-index:50;border:2px dashed var(--acc);background:rgba(94,234,212,.15);box-sizing:border-box}
+.sbghost.bad{border-color:var(--bad);background:rgba(255,40,40,.18)}
+.sbinsp{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.sbinsp .row.opts{min-height:76px;align-content:flex-start}   /* room for two lines of options (Text widget), so nothing below moves */
+.sbinsp .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:3px 0}
+.sbinsp label{display:flex;gap:6px;align-items:center;font-size:13px}
+.sbinsp select,.sbinsp input[type=text]{height:28px}
+.sbinsp input[type=text]{width:13em;text-transform:uppercase;font-family:var(--mono,monospace)}
+.sbinsp .sw2{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-3px}
+.sbcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px;margin:4px 0 8px}
+.sbcols label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.sbcols input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;flex:none}
+@media (max-width:600px){.sbcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sbclock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.sbclock #sbtime{font-family:var(--mono,monospace);min-width:14em}
+.sbclock button{margin:0}
+#sbpages button,#sbpre button{white-space:nowrap;padding-left:9px;padding-right:9px}
+.sbtheme{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 8px}
+
+/* key test card */
+.ktt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.ktt .v{font-size:28px}
+.ktkb .k{cursor:default}
+.ktkb .k:hover{border-color:var(--line)}
+.ktkb .k.mx{border-color:var(--c2)}
+.ktbox{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;color:var(--mut);font-size:13px;cursor:text;outline:none}
+.ktbox:focus{border:1px solid var(--acc);color:var(--fg);box-shadow:inset 0 0 0 1px var(--acc)}
+/* the note's messages differ in length: every one sits invisibly in the same grid cell, so the note is always
+ * as tall as the longest at the current width and the card never changes height */
+.ktn{display:grid}
+.ktn>span{grid-area:1/1}
+.ktn>.ghost{visibility:hidden}
+#ktNote.warn{color:var(--warn,var(--c2))}
+
+/* screen card: three page buttons fit next to the label at 375 px */
+#spage button{white-space:nowrap;padding-left:9px;padding-right:9px}
+/* RGB card */
+.rsw{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.rsw.off{opacity:.25}
+.ctl input.rr{width:100%;height:30px;margin:0;accent-color:var(--acc)}
+.ctl input.rr.hue,.ctl input.rr.sat{appearance:none;-webkit-appearance:none;height:14px;border-radius:7px;margin:8px 0;border:1px solid var(--line)}
+.ctl input.rr.hue{background:linear-gradient(90deg,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00)}
+.ctl input.rr.sat{background:linear-gradient(90deg,#fff,var(--to,#f00))}
+.ctl input.rr.hue::-webkit-slider-thumb,.ctl input.rr.sat::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:22px;border-radius:4px;background:var(--bg);border:2px solid var(--fg)}
+.ctl input.rr[data-edited]{outline:2px solid var(--acc);outline-offset:2px}
+.rsub{font-size:.85em;margin:14px 0 4px;color:var(--mut,inherit);text-transform:uppercase;letter-spacing:.04em}
+.zcol{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-4px 0 6px}
+.zcol[hidden]{display:none}
+.zx{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;margin:-2px 0 8px;font-size:.92em}
+.zx[hidden],.zx [hidden]{display:none}
+.zx .seg button{padding:2px 8px}
+.sbar{align-items:center}.smsg{margin-left:6px;font-size:.85em}.smsg.ok{color:var(--ok,#3a3)}.smsg.bad{color:var(--bad,#c33)}
+.wbs{display:grid;grid-template-columns:1fr;gap:2px;flex:1}
+.ctl input.rr.wb{appearance:none;-webkit-appearance:none;height:10px;border-radius:5px;margin:10px 0;border:1px solid var(--line)}
+.ctl input.rr.wb.r{background:linear-gradient(90deg,#000,#f00)}.ctl input.rr.wb.g{background:linear-gradient(90deg,#000,#0f0)}.ctl input.rr.wb.b{background:linear-gradient(90deg,#000,#00f)}
+.ctl input.rr.wb::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:18px;border-radius:3px;background:var(--bg);border:2px solid var(--fg)}
+.rrw{display:flex;align-items:center;gap:8px;min-width:0}.rrw input.rr{flex:1;min-width:0}
+.ctl input.rv{width:4.2em;flex:none;height:26px;padding:0 4px;text-align:right}
+.prs{display:flex;gap:6px;min-width:0}.prs select{flex:1;min-width:0;height:30px}.prs button{flex:none;padding:4px 10px}
+.ctl .crow.prow{grid-template-columns:auto minmax(0,1fr)}.prs select{min-width:7em}
+.ctl .seg.wrap{flex-wrap:wrap}.ctl .seg.wrap button{flex:1 0 24%;border-radius:0}
+.prow small{display:block;font-weight:normal}
+.prs{flex-wrap:wrap}.prs select{flex:1 1 100%}.prs button{flex:1 1 auto}
+.ctl .seg.wrap button:nth-child(4n+1){border-left-width:1px}
+.ctl label[hidden],.ctl .crow[hidden]{display:none}
+.rscene{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}.rscene[hidden]{display:none}
+#rsctext{width:100%;box-sizing:border-box;font:12px/1.35 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;resize:vertical}
+.rscene .bar{flex-wrap:wrap;gap:6px;margin-top:6px}.rscn{margin-top:4px}.rscn code{font-size:.9em}
+.ctl .rscw,.rscw{display:block;border:0;padding:4px 0}
+#rscwant{width:100%;box-sizing:border-box;margin-top:4px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;resize:vertical}
+
+/* animations card */
+.ansl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:8px 0}
+.anone{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.anone canvas{display:block;width:100%;max-width:480px;height:auto;aspect-ratio:240/135;cursor:default;background:#000;border-radius:4px;margin:6px 0;image-rendering:pixelated}
+.anone .bar{flex-wrap:wrap;gap:6px}
+.anrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:4px}
+.anrow input[type=number]{width:5em}
+.anai{margin:6px 0}
+#anwant,#ancode{width:100%;box-sizing:border-box;margin-top:4px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px;resize:vertical}
+#anwant{font:inherit}#ancode{font:12px/1.4 ui-monospace,Consolas,monospace}
+.anbar{flex-wrap:wrap;gap:6px;align-items:center}
+#anprog{flex:1 1 160px;min-width:120px}
+.small{font-size:.85em}
+
+/* layout fixes (2026-12-18) */
+.ctl input[type=range]{max-width:none}                       /* the kit caps inputs at 170 px: sliders fill their column */
+.rrw small.rrv{flex:none;min-width:3.2em;text-align:right}
+.inl{display:flex;align-items:center;gap:10px;min-width:0}.inl small{flex:1;min-width:0}.inl button{flex:none}
+.ctl .seg.wrap.z5 button{flex:1 0 19%}                     /* the zones' five modes in one row */
+.ctl .seg.wrap.z5 button:nth-child(4n+1){border-left-width:0}.ctl .seg.wrap.z5 button:first-child{border-left-width:1px}
+#ktcard .ctl{margin-top:4px}#ktcard .ctl .crow{grid-template-columns:auto minmax(0,1fr)}#ktcard .seg button{white-space:nowrap}
+.anrow{display:grid;grid-template-columns:1fr;gap:6px}
+.anrow label{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.anrow label>input[type=number],.anrow .nu{width:7.5em;box-sizing:border-box;height:28px}
+.anrow .nu{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding-right:6px}
+.anrow .nu input{border:0;background:transparent;width:100%;min-width:0;max-width:none;height:100%}
+button.o{background:transparent;color:var(--fg);border:1px solid var(--line)}   /* harmless secondary (red .d = it removes something) */

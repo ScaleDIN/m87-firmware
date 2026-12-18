@@ -1,0 +1,28 @@
+{
+ "format": "m87-scene",
+ "version": 1,
+ "name": "Heatmap",
+ "layers": [
+  {
+   "area": "keys",
+   "effect": "heatmap",
+   "colour": "#ff0000",
+   "speed": 2,
+   "background": "#0003ff",
+   "background_brightness": 40
+  },
+  {
+   "area": "edges",
+   "keys": [
+    "strip1",
+    "strip2",
+    "strip3",
+    "strip4",
+    "strip5"
+   ],
+   "effect": "solid",
+   "colour": "#0003ff",
+   "brightness": 29.8
+  }
+ ]
+}

@@ -1,0 +1,211 @@
+<!-- M87 settings page. Kit layout: header inside a two-column main (cols top); no tiles or chart (nothing to
+     monitor); primary cards Keymap and Knob on the left, secondary cards on the right. -->
+<main class="cols top" style="--rows:3">
+<header><div><h1 id="name">M87 keyboard</h1><div class="mut" id="sub">Not connected</div></div>
+<div class="hright"><span id="link" class="pill">Not connected</span><span id="st" class="pill">No settings</span>
+<label class="pk" title="Connect to the keyboard as soon as the page opens or it's plugged in. The very first time, the browser needs one click on Connect to allow it."><input type="checkbox" id="auto"> Auto-connect</label>
+<button class="hbtn" id="conn" title="Pick the keyboard in the browser's list (Chrome or Edge)">Connect</button>
+<button class="hbtn" id="night" title="Red night mode">🌙</button></div></header>
+
+<section class="card nohid" id="nohid" hidden><h2 id="nohidT">This browser can't connect to the keyboard</h2>
+<p id="nohidP">Firefox and Safari don't have WebHID, the USB access this page needs. Open this same file in <b>Chrome</b> or <b>Edge</b> (or another Chromium browser) on a computer. Nothing needs installing.</p>
+<p class="note">To look around without a keyboard: <a href="?demo">open the demo</a>.</p></section>
+
+<section class="card fwcard" id="fwcard" hidden><h2 id="fwh">Install the M87 firmware</h2>
+<p id="fwlead"></p>
+<div class="bar"><button type="button" id="fwinst">Install firmware</button><progress id="fwprog" max="1" value="0" hidden></progress><span class="sp"></span></div>
+<p class="msg" id="fwmsg" aria-live="polite"></p>
+<p class="note">Keep the cable in and this page open while it runs (about a minute). If it stops half way, the keyboard keeps the firmware it has: the new one only takes over after its last block checks out. <b>Back to the original firmware</b>: the maker's <i>M87 Firmware Update</i> tool works the same way with this firmware installed. Settings you make on this page are kept through updates and a return to the original.</p></section>
+
+<section class="card" id="kmcard"><div class="bar"><h2>Keymap</h2><span class="sp"></span>
+<span class="seg" id="layers"><button type="button" data-l="0" class="on">Base layer</button><button type="button" data-l="1">Fn layer</button></span>
+<label class="pk" title="Press a key on the keyboard to select it here (the keys still type as usual)"><input type="checkbox" id="pick"> Select by pressing</label></div>
+<div class="kbw"><div class="kb" id="kb"></div></div>
+<div class="ed" id="ed">
+<div class="edh"><b id="edKey">Pick a key</b> <span class="mut" id="edWhere"></span></div>
+<div class="edr"><select id="edSel" disabled aria-label="What the key sends"></select>
+<button type="button" id="edDef" disabled title="Back to what the stock keyboard does">Default</button></div>
+<div class="mut edn" id="edNote">Click a key in the picture, or tick "Select by pressing" and press it.</div>
+</div>
+<div class="lgd mut"><span class="sw chg"></span> changed from stock <span class="sw edt"></span> not sent yet <span class="sw fn"></span> Fn layer: same as base</div>
+<div class="bar acts"><button type="button" id="apply" disabled title="Save the keymap (base and Fn layer)">Save</button><button type="button" id="undo" class="d" disabled>Cancel</button>
+<span class="sp"></span><button type="button" id="reset" class="d" disabled title="Every key, the Fn layer and the knob back to the stock settings">Reset all to stock</button></div>
+<p class="msg" id="msg" aria-live="polite"></p></section>
+
+<section class="card"><h2>Knob</h2>
+<form class="ctl" id="kf" onsubmit="return false">
+<label title="How many volume presses one click sends. Windows moves the volume by 2 per press; the stock firmware sends 2 per click.">Presses per click
+<span class="nu"><input type="number" name="presses" min="1" max="8" step="1" value="1"><i class="u">×</i></span></label>
+<div class="crow" title="Swap what turning left and turning right send"><span>Direction</span>
+<span class="seg" id="dir"><button type="button" data-v="0">Normal</button><button type="button" data-v="1">Reversed</button></span></div>
+</form>
+<p class="note" id="knobNote">Turning sends the two knob entries in the keymap (Volume down / Volume up by default); click the knob in the picture to change them. Pressing it is a key of its own (Mute).</p></section>
+
+<section class="card"><h2>Screen</h2>
+<form class="ctl" id="sf" onsubmit="return false">
+<div class="crow" title="What the screen shows. Fn+End / Fn+Home on the keyboard step through the same pages."><span>Page</span>
+<span class="seg" id="spage"><button type="button" data-v="0">Status</button><button type="button" data-v="1">Anim 1</button><button type="button" data-v="2">Anim 2</button></span></div>
+<div class="crow" id="sbrrow" title="Screen backlight. Fn + knob on the keyboard does the same (firmware with settings protocol 16)."><span>Brightness</span>
+<span class="rrw"><input type="range" class="rr" id="sbr" min="0" max="9" step="1" value="9"><small id="sbrv" class="mut rrv"></small></span></div>
+<div class="crow" title="The MASH logo animation when the keyboard is plugged in"><span>Boot animation</span>
+<span class="seg" id="sboot"><button type="button" data-v="0">On</button><button type="button" data-v="1">Off</button></span></div>
+<div class="crow" id="fprow" title="The screen's fonts are kept in the keyboard's flash apart from the firmware (room for Bluetooth); this installs the ones this page was built with"><span>Font pack</span>
+<span class="inl"><small id="fpst" class="mut"></small><button type="button" id="fpinst">Install</button></span></div>
+<label title="Time between animation frames. 0 = each animation's own (as installed; stock: 100 ms = 10 frames per second); otherwise 10 to 2000 ms for both.">Frame delay
+<span class="nu"><input type="number" name="delay" min="0" max="2000" step="10" value="0"><i class="u">ms</i></span></label>
+</form>
+<p class="note" id="scrNote">The animations can be changed in the Animations card below. The status page shows Caps Lock. Changes here show on the keyboard at once; Save keeps them. Fn+End / Fn+Home change the page on the keyboard, Fn + knob the brightness; it remembers them about 10 s after the last press.</p></section>
+
+<section class="card" id="sbcard"><div class="bar"><h2>Screen builder</h2><span class="sp"></span>
+<span class="seg" id="sbpages"></span>
+<button type="button" id="sbadd" title="Add a status page (up to 4)">+ Page</button>
+<button type="button" id="sbdel" class="d" title="Delete this page">Delete page</button></div>
+<div class="sbw" id="sbw"><canvas id="sbc" width="240" height="135"></canvas><div class="sbov" id="sbov"></div></div>
+<div class="sbstrip" id="sbstrip" title="Drag a widget onto the screen, or click it to put it in the first free place"></div>
+<div class="sbinsp" id="sbinsp"></div>
+<div class="crow sbtheme"><span>Theme</span><span class="seg" id="sbpre"></span></div>
+<div class="sbcols" id="sbcols"></div>
+<div class="crow sbclock"><span>Keyboard clock</span><b id="sbtime" class="mut">—</b>
+<button type="button" id="sbset" title="Set the keyboard's clock chip to this computer's time">Set from this computer</button>
+<label class="pk" title="Set the keyboard's clock each time this page connects (keeps it right after daylight-saving changes)"><input type="checkbox" id="sbauto"> On connect</label></div>
+<div class="bar acts"><button type="button" id="sbsave" disabled title="Save the screen layouts and the shown page">Save</button>
+<button type="button" id="sbshow" disabled title="Send this layout and show this page on the keyboard now, without saving it">Show on keyboard</button>
+<button type="button" id="sbcancel" class="d" disabled title="Undo the screen changes made since the last save (and put the saved screen back on the keyboard if you used Show on keyboard)">Cancel</button>
+<span class="sp"></span><button type="button" id="sbdefault" class="d" title="This page back to the standard layout">Standard layout</button></div>
+<p class="note" id="sbnote">Drag widgets from the strip onto the screen; drag them to move, drag their right or bottom edge to resize. Fn+End / Fn+Home on the keyboard step through the pages and the animations.</p></section>
+
+<section class="card" id="ancard"><div class="bar"><h2>Animations</h2><span class="sp"></span><span class="mut" id="anbudget"></span></div>
+<p class="note mut" id="annote">Put your own GIFs (or animated WebP / PNG, or a picture) on the screen's two animation pages and as the boot animation (played at plug-in). The two animations share 69 frames, the boot animation has 50 of its own; a longer GIF is thinned out evenly and keeps its speed.</p>
+<div class="ansl">
+<div class="anone" id="an0"><div class="bar"><b>Animation 1</b><span class="sp"></span><small class="mut" id="an0src">empty</small></div>
+<canvas id="an0cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar"><button type="button" data-a="file">Open GIF&hellip;</button><button type="button" data-a="clear" class="d">Empty</button><span class="sp"></span>
+<span class="seg" data-a="fit"><button type="button" data-v="fill" title="Fill the screen (the edges of other shapes are cut off)">Fill</button><button type="button" data-v="fit" title="Whole picture, black bars where the shape differs">Fit</button></span></div>
+<div class="anrow"><label title="Frames this animation uses on the keyboard (69 for both together)">Frames <input type="number" data-a="n" min="1" max="69" step="1"></label>
+<label title="Time per frame. The keyboard draws at most about 20 frames a second (50 ms)">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label></div></div>
+<div class="anone" id="an1"><div class="bar"><b>Animation 2</b><span class="sp"></span><small class="mut" id="an1src">empty</small></div>
+<canvas id="an1cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar"><button type="button" data-a="file">Open GIF&hellip;</button><button type="button" data-a="clear" class="d">Empty</button><span class="sp"></span>
+<span class="seg" data-a="fit"><button type="button" data-v="fill" title="Fill the screen (the edges of other shapes are cut off)">Fill</button><button type="button" data-v="fit" title="Whole picture, black bars where the shape differs">Fit</button></span></div>
+<div class="anrow"><label title="Frames this animation uses on the keyboard (69 for both together)">Frames <input type="number" data-a="n" min="1" max="69" step="1"></label>
+<label title="Time per frame. The keyboard draws at most about 20 frames a second (50 ms)">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label></div></div>
+<div class="anone" id="an2"><div class="bar"><b>Boot animation</b><span class="sp"></span><small class="mut" id="an2src">empty</small></div>
+<canvas id="an2cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar"><button type="button" data-a="file">Open GIF&hellip;</button><button type="button" data-a="clear" class="d">Empty</button><span class="sp"></span>
+<span class="seg" data-a="fit"><button type="button" data-v="fill" title="Fill the screen (the edges of other shapes are cut off)">Fill</button><button type="button" data-v="fit" title="Whole picture, black bars where the shape differs">Fit</button></span></div>
+<div class="anrow"><label title="Frames of the boot animation (50 at most, its own space)">Frames <input type="number" data-a="n" min="1" max="50" step="1"></label>
+<label title="Time per frame">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label></div></div>
+</div>
+<details class="anai" open><summary>Make one with AI</summary>
+<label class="rscw" title="Describe the animation; Copy AI prompt adds what your AI needs to know about the screen">What do you want?
+<textarea id="anwant" rows="3" placeholder="e.g. a neon cyan sine wave scrolling left over a dark purple grid, with the word MASH pulsing in the middle"></textarea></label>
+<div class="bar"><button type="button" id="anai" title="Copies your request plus the drawing format; paste it into ChatGPT, Claude or any AI, then paste its code below">Copy AI prompt</button><span class="mut">then paste its reply below</span></div>
+<textarea id="ancode" rows="10" spellcheck="false" aria-label="Animation code from your AI" placeholder="const FRAMES = 40; const FRAME_MS = 80; function draw(ctx, f, n, t) { ... }"></textarea>
+<div class="bar"><button type="button" id="anrun0">Use as animation 1</button><button type="button" id="anrun1">Use as animation 2</button><button type="button" id="anrun2">Use as boot animation</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
+<p class="mut small">The code runs in a locked box (a sandboxed frame with its own background worker): it can draw, but it can't reach the keyboard, this page or the network.</p></details>
+<div class="bar anbar"><button type="button" id="aninst" title="Write both animations into the keyboard's screen memory (a few minutes; the screen shows a status page meanwhile)">Install on keyboard</button>
+<button type="button" id="anload" class="d" title="Show what the keyboard has now in the three slots (reads every frame back; about 1.3 s each)">Load from keyboard</button>
+<progress id="anprog" max="1" value="0" hidden></progress><span class="sp"></span>
+<button type="button" id="anfac" class="d" title="Put the factory animations back from your backup of the screen memory (backups/external_1.bin)">Factory animations&hellip;</button>
+<button type="button" id="anfacb" class="d" title="Put the original MASH boot animation back from your backup of the screen memory (backups/external_1.bin)">Original boot animation&hellip;</button></div>
+<p class="msg" id="anmsg" aria-live="polite"></p>
+<input type="file" id="anfile" accept="image/gif,image/webp,image/png,image/apng,image/jpeg" hidden>
+<input type="file" id="anbak" accept=".bin" hidden></section>
+
+<section class="card" id="rgbcard"><div class="bar"><h2>RGB lighting</h2><span class="sp"></span><i class="rsw" id="rsw" title="Chosen colour"></i></div>
+<form class="ctl" id="rf" onsubmit="return false">
+<div class="crow prow" title="The lights' look (effect, colours, brightness, speed, zones, colour balance; with firmware protocol 10 also the custom scene). Load shows it on the keyboard; Save keeps it there."><span>Presets <small class="mut" id="rpwhere"></small></span>
+<span class="prs"><select id="rpsel" aria-label="Preset"></select><button type="button" id="rpload">Load</button><button type="button" id="rpsave">Save as&hellip;</button><button type="button" id="rpdel" class="d">Delete</button></span></div>
+<div class="crow" title="Fn+Bksp on the keyboard does the same"><span>Lights</span>
+<span class="seg" id="ron"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
+<div class="crow" title="Fn+Ins on the keyboard steps through the effects"><span>Effect</span>
+<span class="seg wrap" id="reffect"><button type="button" data-v="0">Solid</button><button type="button" data-v="1">Breathe</button><button type="button" data-v="2" title="The colour wheel sweeping across the board">Wave</button><button type="button" data-v="3" title="The colour wheel turning round the centre">Spiral</button><button type="button" data-v="4" title="Pressed keys light up and fade">Reactive</button><button type="button" data-v="5" title="A ring spreads out from each pressed key">Ripple</button><button type="button" data-v="6" title="Random keys flare up and fade">Stars</button><button type="button" data-v="7" title="Your own scene: layers of keys and areas, each with its own effect (written as JSON, for example by your own AI)">Custom</button></span></div>
+<div id="rscene" class="rscene" hidden>
+<div class="crow" title="The keyboard keeps four scenes; the Custom effect plays the chosen one"><span>Scene</span>
+<span class="seg" id="rscnum"><button type="button" data-v="0">1</button><button type="button" data-v="1">2</button><button type="button" data-v="2">3</button><button type="button" data-v="3">4</button></span></div>
+<label class="rscw" title="Describe the lighting in your own words; Copy AI prompt adds everything your AI needs to know about this keyboard">What do you want?
+<textarea id="rscwant" rows="3" placeholder="e.g. Esc red, F1-F4 orange, light blue ripples on the typing keys over a dark blue board, the left edge a red Knight Rider scanner"></textarea></label>
+<div class="bar"><button type="button" id="rscai" title="Copies your request plus the scene format and every key name; paste it into ChatGPT, Claude or any AI, then paste its JSON reply below">Copy AI prompt</button><span class="mut">then paste it into your AI, and its reply below</span></div>
+<textarea id="rsctext" rows="12" spellcheck="false" aria-label="Scene as JSON" title="The scene as JSON: layers of keys / areas, each with an effect. Copy AI prompt gives your AI everything it needs to write one."></textarea>
+<div class="bar"><button type="button" id="rscshow" title="Check the JSON and show it on the keyboard now (not saved)">Show on keyboard</button><button type="button" id="rscsave" title="Check, show and keep it on the keyboard">Save scene</button>
+<button type="button" id="rscload" class="d" title="The scene as the keyboard has it">Reload</button><button type="button" id="rscimp" class="o" title="Open any M87 file (a scene from Export on any M87 page, an older .m87scene.json, plain {name, layers} JSON, a start-up lighting or a settings backup); the page says what it holds first">Import&hellip;</button><button type="button" id="rscexp" class="o" title="Save the scene in the editor as a file to share: anyone can import it on their own M87">Export&hellip;</button><input type="file" id="rscfile" accept=".json,application/json" hidden><span class="sp"></span>
+<select id="rsclib" title="Ready-made scenes (the scenes/ folder of the firmware repo): put one into the editor, then Show on keyboard or Save scene"><option value="">Ready-made&hellip;</option></select><select id="rscfrom" title="Put a built-in effect here as a scene, with this card's colours, zones and settings: it looks exactly the same, and every part of it can be changed"><option value="">Start from a built-in&hellip;</option><option value="0">Solid</option><option value="1">Breathe</option><option value="2">Wave</option><option value="3">Spiral</option><option value="4">Reactive</option><option value="5">Ripple</option><option value="6">Stars</option></select><button type="button" id="rscex" class="o">Example</button></div>
+<p class="msg" id="rscmsg" aria-live="polite"></p>
+<details class="rscn"><summary>Names you can use</summary><p class="mut" id="rscnames"></p></details>
+</div>
+<label>Colour<input type="range" class="rr hue" id="rhue" min="0" max="255" step="1" value="0"></label>
+<label>Saturation<input type="range" class="rr sat" id="rsat" min="0" max="255" step="1" value="0"></label>
+<label>Brightness<input type="range" class="rr" id="rbright" min="0" max="255" step="1" value="128"></label>
+<label>Colour range<input type="range" class="rr" id="rrange" min="0" max="255" step="1" value="255"></label>
+<label>Background colour<input type="range" class="rr hue" id="rbgh" min="0" max="255" step="1" value="0"></label>
+<label>Background saturation<input type="range" class="rr sat" id="rbgs" min="0" max="255" step="1" value="0"></label>
+<label>Background brightness<input type="range" class="rr" id="rbgb" min="0" max="255" step="1" value="16"></label>
+<label>Ripple distance<input type="range" class="rr" id="rdist" min="8" max="255" step="1" value="100"></label>
+<label>Fade<input type="range" class="rr" id="rfade" min="0" max="255" step="1" value="71"></label>
+<div class="crow"><span>Speed</span>
+<span class="seg" id="rspeed"><button type="button" data-v="0">1</button><button type="button" data-v="1">2</button><button type="button" data-v="2">3</button><button type="button" data-v="3">4</button><button type="button" data-v="4">5</button></span></div>
+<div class="crow" data-t="The LEDs' white looks bluish: turn a colour down until white looks white. Applies to every colour." title=""><span>Colour balance</span>
+<span class="wbs"><input type="range" class="rr wb r" id="rwb0" min="0" max="255" title="Red"><input type="range" class="rr wb g" id="rwb1" min="0" max="255" title="Green"><input type="range" class="rr wb b" id="rwb2" min="0" max="255" title="Blue"></span></div>
+<div class="crow" title="The LEDs share the USB port's 500 mA with the keyboard and its battery charger. 300 mA is the safe default."><span>Current cap</span>
+<span class="seg" id="rpower"><button type="button" data-v="0">300 mA</button><button type="button" data-v="1">600 mA</button><button type="button" data-v="2">Off</button></span></div>
+<h3 class="rsub" id="rzh">Edge lights and middle strip</h3>
+<div id="rzones"></div>
+<div class="crow"><span>LED places</span><span class="mut" id="rmap"></span></div>
+<h3 class="rsub" id="rsuh">At start-up</h3>
+<div id="rsu">
+<div class="crow" title="Lighting played once when the keyboard starts (plugged in, switched on, or woken), then it fades into the lighting above"><span>Plays</span>
+<select id="rsukind" aria-label="Start-up lighting"><option value="0">Nothing</option><option value="5">Wipe across</option><option value="6">Ripple from Space</option><option value="7">Rainbow fill</option><option value="8">Edges chase in</option><option value="1">Scene 1</option><option value="2">Scene 2</option><option value="3">Scene 3</option><option value="4">Scene 4</option></select></div>
+<div class="crow" title="How long it plays, its last part fading into the lighting. With the screen: as long as the screen's boot animation (3 s when it plays none)"><span>For</span>
+<select id="rsulen" aria-label="Start-up length"><option value="0">As long as the screen's boot animation</option><option value="10">1 s</option><option value="15">1.5 s</option><option value="20">2 s</option><option value="30">3 s</option><option value="40">4 s</option><option value="50">5 s</option><option value="70">7 s</option><option value="100">10 s</option></select></div>
+<div class="crow" title="In Bluetooth and 2.4 GHz mode the keyboard sleeps when idle; waking it starts it again. Tick this to play the start-up lighting only when it is switched on or plugged in."><span>After sleep</span>
+<span class="seg" id="rsuwake"><button type="button" data-v="0">Plays it</button><button type="button" data-v="1">Skips it</button></span></div>
+<div class="bar"><button type="button" id="rsuplay" title="Play it on the keyboard now, as set here">Preview</button><button type="button" id="rsuimp" class="o" title="Open any M87 file: a start-up lighting, a scene or a settings backup. The page says what it holds before using it.">Import&hellip;</button><button type="button" id="rsuexp" class="o" title="Save the start-up lighting as a file to share (a scene it plays goes in the file too)">Export&hellip;</button><span class="sp"></span></div>
+<p class="msg" id="rsumsg" aria-live="polite"></p>
+</div>
+</form>
+<p class="note" id="rgbNote"></p></section>
+
+<section class="card" id="ktcard"><div class="bar"><h2>Key test</h2><span class="sp"></span>
+<button type="button" id="ktReset" title="Start counting again">Reset</button></div>
+<div class="ctl">
+<div class="crow" title="All keys: the computer gets every key you hold (n-key rollover). 6 keys: the classic limit, for a PC, KVM switch or game that has trouble with NKRO. A BIOS always gets 6 keys. Press Save to keyboard after changing it."><span>Keys sent at once</span>
+<span class="seg" id="nkro"><button type="button" data-v="0">All keys (NKRO)</button><button type="button" data-v="1">6 keys</button></span></div>
+<div class="crow" title="Mac: Alt and the Windows key swap places, so they act as Option and Cmd. Fn+Tab on the keyboard switches it too. Press Save to keyboard after changing it here."><span>Computer</span>
+<span class="seg" id="osmode"><button type="button" data-v="0">Windows</button><button type="button" data-v="1">Mac</button></span></div>
+</div>
+<div class="ktt">
+<div class="tile"><div class="k">Held now</div><div class="v" id="ktNow">—</div><div class="s">seen by the keyboard</div></div>
+<div class="tile"><div class="k">Most at once</div><div class="v" id="ktMax">—</div><div class="s" id="ktMaxS">since Reset</div></div>
+<div class="tile"><div class="k">Computer got</div><div class="v" id="ktPc">—</div><div class="s" id="ktPcS">click the box below</div></div>
+</div>
+<div class="kbw"><div class="kb ktkb" id="ktkb"></div></div>
+<div class="ktbox" id="ktBox" tabindex="0">Click here, then hold down as many keys as you like. While this box has focus, keys type nothing on the page.</div>
+<p class="note ktn" id="ktNoteW"><span id="ktNote"></span></p></section>
+
+<div id="side">
+<details class="card" id="d-fn" open><summary>Fn shortcuts</summary>
+<div class="tw"><table id="fnt"><tbody><tr><td class="mut">Connect to see the shortcuts.</td></tr></tbody></table></div>
+<p class="note">As on the stock keyboard: Fn+End / Fn+Home step the screen page, Fn+Tab switches Windows / Mac, Fn+Q / W / E pick a Bluetooth host (hold 3 s to pair it anew), Fn+R (held) pairs the 2.4 GHz dongle, Fn+Esc (held 3 s) puts everything back to stock.</p></details>
+
+<details class="card" id="d-backup"><summary>Backup</summary>
+<p class="note" style="margin-top:0">A file with every key, the knob, the screen and the lighting settings, to keep or to load on another keyboard. Load from file opens any M87 file (a settings backup, a lighting scene, a start-up lighting) and says what it holds before using it.</p>
+<div class="bar"><button type="button" id="exp" disabled>Save to file</button><button type="button" id="imp" disabled title="Any M87 file: settings backup, lighting scene or start-up lighting (older .m87scene.json and settings files too)">Load from file…</button><button type="button" id="saveall" disabled title="Every card's changes (for example after loading a file) to the keyboard at once">Save everything</button>
+<input type="file" id="impf" accept=".json,application/json" hidden></div>
+<p class="note">Loading a file only changes the page; press "Save to keyboard" to send it.</p></details>
+
+<details class="card" id="d-help"><summary>Recovery</summary>
+<ul class="note" style="padding-left:18px;margin:0">
+<li><b>Fn + Esc, hold 3 s</b>: settings back to stock (works without this page).</li>
+<li><b>Hold Esc while plugging in</b>: safe mode. No typing, but this page and the flasher still work, so bad settings can be fixed here.</li>
+<li>Back to the original firmware: the maker's <i>M87 Firmware Update</i> tool (click Start), or <code>python flasher/m87flash.py restore</code>.</li></ul></details>
+
+<details class="card" id="d-diag"><summary>Diagnostics</summary>
+<table id="diag"><tbody></tbody></table></details>
+
+<details class="card" id="d-fw"><summary>Firmware update</summary>
+<table id="fwtab"><tbody></tbody></table>
+<div class="bar"><button type="button" id="fwinst2" disabled>Install this page's firmware</button></div>
+<p class="note">The page only installs an image that keeps the keyboard's updater, so the original firmware can always go back on over USB. Firmware you built yourself: <code>python flasher/m87flash.py flash build/fw_ble/m87fw_ota.bin</code>.</p>
+<p class="note">Settings live in their own flash area (0xE0000) and survive firmware updates and a restore to stock.</p></details>
+</div>
+</main>

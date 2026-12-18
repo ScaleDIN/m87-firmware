@@ -1,0 +1,36 @@
+{
+ "format": "m87-scene",
+ "version": 1,
+ "name": "Deep Ocean",
+ "layers": [
+  {
+   "area": "keys",
+   "effect": "spiral",
+   "colour": "#005dff",
+   "speed": 1,
+   "colour_range": 27.84
+  },
+  {
+   "area": "keys",
+   "effect": "ripple",
+   "colour": "hsv(125, 70)",
+   "distance": 14,
+   "fade": 0.894,
+   "see_through": true
+  },
+  {
+   "area": "edges",
+   "keys": [
+    "strip1",
+    "strip2",
+    "strip3",
+    "strip4",
+    "strip5"
+   ],
+   "effect": "chase",
+   "colour": "#37dfff",
+   "speed": 2,
+   "path": "ring"
+  }
+ ]
+}

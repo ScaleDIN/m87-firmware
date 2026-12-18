@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+
+# the maker's original firmware and updater, if you put them here for the flasher's tests / restore: not ours to share
+extracted/
+flasher/stock/
+
+# Telink SDK and toolchain (fetched locally, see docs/SETUP.md)
+third_party/
+
+# build output
+build/
+firmware/host/*.dll
+firmware/host/*.so
+
+# flash backups (this keyboard's MAC, pairings, settings)
+backups/
+webui/parity.json
+webui/scene_vectors.json
+webui/ota_cases.json

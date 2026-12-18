@@ -1,0 +1,43 @@
+{
+ "format": "m87-scene",
+ "version": 1,
+ "name": "Aurora",
+ "layers": [
+  {
+   "area": "keys",
+   "effect": "wave",
+   "colour": "#19ff84",
+   "speed": 1,
+   "colour_range": 34.9
+  },
+  {
+   "area": "keys",
+   "effect": "stars",
+   "colour": "#91c7ff",
+   "speed": 2,
+   "colour_range": 14.9,
+   "fade": 1.398,
+   "see_through": true
+  },
+  {
+   "area": "left",
+   "effect": "breathe",
+   "colour": "#bb23ff",
+   "speed": 1
+  },
+  {
+   "area": "right",
+   "effect": "breathe",
+   "colour": "#bb23ff",
+   "speed": 1,
+   "phase": 0.5
+  },
+  {
+   "area": "strip",
+   "effect": "wave",
+   "colour": "#19ff84",
+   "speed": 1,
+   "colour_range": 34.9
+  }
+ ]
+}

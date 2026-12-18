@@ -1,0 +1,62 @@
+{
+ "format": "m87-scene",
+ "version": 1,
+ "name": "Knight Rider",
+ "layers": [
+  {
+   "area": "keys",
+   "effect": "solid",
+   "colour": "#ff0000",
+   "brightness": 25.1
+  },
+  {
+   "area": "row0",
+   "effect": "scanner",
+   "colour": "#ff0000",
+   "background": "#ff0000",
+   "background_brightness": 25.1,
+   "fade": 0.45,
+   "direction": "across"
+  },
+  {
+   "area": "row5",
+   "effect": "scanner",
+   "colour": "#ff0000",
+   "background": "#ff0000",
+   "background_brightness": 25.1,
+   "fade": 0.45,
+   "direction": "across",
+   "phase": 0.5
+  },
+  {
+   "area": "left",
+   "effect": "scanner",
+   "colour": "#ff0000",
+   "fade": 0.354,
+   "direction": "down"
+  },
+  {
+   "area": "right",
+   "effect": "scanner",
+   "colour": "#ff0000",
+   "fade": 0.354,
+   "direction": "down",
+   "phase": 0.5
+  },
+  {
+   "area": "strip",
+   "effect": "scanner",
+   "colour": "#ff0000",
+   "speed": 4,
+   "fade": 0.294,
+   "direction": "across"
+  },
+  {
+   "area": "keys",
+   "effect": "reactive",
+   "colour": "#ff3000",
+   "fade": 0.606,
+   "see_through": true
+  }
+ ]
+}

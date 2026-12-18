@@ -1,0 +1,74 @@
+{
+ "format": "m87-scene",
+ "version": 1,
+ "name": "Synthwave",
+ "layers": [
+  {
+   "area": "keys",
+   "effect": "solid",
+   "colour": "#9200ff",
+   "brightness": 45.1
+  },
+  {
+   "area": "row0",
+   "keys": [
+    "`",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "0",
+    "-",
+    "=",
+    "Backspace"
+   ],
+   "effect": "wave",
+   "colour": "#ff008f",
+   "speed": 2,
+   "colour_range": 21.96
+  },
+  {
+   "area": "arrows",
+   "effect": "breathe",
+   "colour": "#ff007d",
+   "speed": 4
+  },
+  {
+   "keys": [
+    "Esc"
+   ],
+   "effect": "solid",
+   "colour": "#00ffff"
+  },
+  {
+   "area": "keys",
+   "effect": "reactive",
+   "colour": "#ff379a",
+   "fade": 0.798,
+   "see_through": true
+  },
+  {
+   "area": "left",
+   "effect": "breathe",
+   "colour": "#00ffff",
+   "speed": 2
+  },
+  {
+   "area": "right",
+   "effect": "breathe",
+   "colour": "#00ffff",
+   "speed": 2,
+   "phase": 0.5
+  },
+  {
+   "area": "strip",
+   "effect": "chase",
+   "colour": "#ff6c00"
+  }
+ ]
+}

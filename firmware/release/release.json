@@ -1,0 +1,11 @@
+{
+ "format": "m87-release",
+ "version": "0.12.1",
+ "date": "2026-12-18",
+ "file": "m87fw.bin",
+ "size": 187284,
+ "crc": "0x4CDFBCE8",
+ "sha256": "60ac51ed5fb4628306c566ae1d4d5698ad407320c5bef6afcc70e8b82a99a82c",
+ "build": "tools/build_fw.sh --ble",
+ "notes": "USB, Bluetooth (3 hosts) and the stock 2.4 GHz dongle; screen builder, animations, RGB scenes (WPM meter effect), start-up lighting, VIA. Runs on the M87 with the original firmware v1.0.0.7 (CRC 0xE8EEF457) underneath. Hardware-checked 2026-12-18."
+}

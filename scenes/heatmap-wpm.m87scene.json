@@ -1,0 +1,44 @@
+{
+ "format": "m87-scene",
+ "version": 1,
+ "name": "Heatmap WPM",
+ "layers": [
+  {
+   "area": "keys",
+   "effect": "heatmap",
+   "colour": "#ff0000",
+   "speed": 2,
+   "background": "#0003ff",
+   "background_brightness": 40
+  },
+  {
+   "area": "left",
+   "effect": "wpm",
+   "colour": "#01ff00",
+   "colour_range": 33.33,
+   "background": "#0003ff",
+   "background_brightness": 20,
+   "max_wpm": 100,
+   "reverse": true
+  },
+  {
+   "area": "right",
+   "effect": "wpm",
+   "colour": "#01ff00",
+   "colour_range": 33.33,
+   "background": "#0003ff",
+   "background_brightness": 20,
+   "max_wpm": 100,
+   "reverse": true
+  },
+  {
+   "area": "strip",
+   "effect": "wpm",
+   "fill": "glow",
+   "colour": "#ff0000",
+   "background": "#0003ff",
+   "background_brightness": 30.2,
+   "max_wpm": 100
+  }
+ ]
+}
