@@ -6,17 +6,19 @@
 
 typedef char screen_size_check[(sizeof(lcd_screen_t) == 512) ? 1 : -1];
 
-/* the v0.11 status page: connection + battery on top, clock + seconds ring, date + keys, lock chips + WPM;
- * theme "Midnight" (teal / pink) */
+/* the status page (0.12.3: the top row of the author's own keyboard, read back 2026-12-18): connection, WIN / MAC,
+ * signal, battery on top, clock + seconds ring, date + keys, lock chips + WPM; theme "Midnight" (teal / pink) */
 static const lcd_widget_t default_page[] = {
-    {LCD_W_LINK, 0, 0, 6, 1, 1, LCD_C_ACCENT, 0},
-    {LCD_W_BATT, 7, 0, 5, 1, 1, LCD_C_ACCENT, 0},
+    {LCD_W_LINK, 0, 0, 3, 1, 1, LCD_C_ACCENT, 0},
+    {LCD_W_BATT, 9, 0, 3, 1, 1, LCD_C_ACCENT, 0},
     {LCD_W_CLOCK, 0, 1, 9, 3, 0, LCD_C_TEXT, LCD_C_ACCENT},
     {LCD_W_RING, 9, 1, 3, 3, 1, LCD_C_ACCENT, 0},
     {LCD_W_DATE, 0, 4, 6, 1, 0, LCD_C_MUTED, 0},
     {LCD_W_KEYS, 6, 4, 6, 1, 0, LCD_C_MUTED, 0},
     {LCD_W_LOCKS, 0, 5, 7, 1, 7, LCD_C_ACCENT, 0},
     {LCD_W_WPM, 7, 5, 5, 1, 0, LCD_C_ACCENT2, 0},
+    {LCD_W_OS, 3, 0, 3, 1, 0, LCD_C_ACCENT2, 0},
+    {LCD_W_SIG, 6, 0, 3, 1, 1, LCD_C_ACCENT, 0},
 };
 static const uint8_t default_colors[LCD_SCR_COLORS][3] = {
     {0x0A, 0x0F, 0x1E}, {0x1C, 0x18, 0x38}, {0xF1, 0xF4, 0xFF}, {0x8C, 0x94, 0xBA},

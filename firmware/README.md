@@ -5,8 +5,8 @@ Bluetooth and the stock 2.4 GHz dongle, and is set up from an offline settings p
 instead of the maker's app. Every image keeps a stock-compatible updater, so the original firmware (or any other
 image) can always go back on over USB ([../RECOVERY.md](../RECOVERY.md)).
 
-**Current release: 0.12.2**, CRC `0x8CE7208B`, in [release/](release/) (`release.json` holds the version, size, CRC
-and SHA-256; the settings page's installer offers exactly that image). Settings protocol **20**. 0.12.2 is not yet checked on the keyboard (0.12.1 is).
+**Current release: 0.12.3**, CRC `0x1C1809F0`, in [release/](release/) (`release.json` holds the version, size, CRC
+and SHA-256; the settings page's installer offers exactly that image). Settings protocol **20**. 0.12.2 runs on the keyboard (checked 2026-12-18); 0.12.3 only changes the defaults.
 
 ## What it does
 | area | | section |
@@ -209,8 +209,9 @@ The version history with every build's CRC is at the end: [History](#history).
   `[status: 0 ok, 1 safe mode][led lit or 0xFF]`.
 - **Colour balance** (509-511): how much to take off red / green / blue in every colour (the LEDs' white is bluish).
 - **Settings** bytes 487-511 (`kb_rgb_t`; protocol 8: second block; 7: effects 2-6, chase, presets; 6: colour balance; 5: lights): 487-494 lights, 495-503 zones, 504-508 LED places, 509-511
-  colour balance. Records from before v0.8 have zeros there and load with the defaults (off, white, half brightness,
-  speed 3, 300 mA, zones following the keys). Fn shortcuts (the stock ones): Fn+Bksp on/off, Fn+Ins
+  colour balance. Records from before v0.8 have zeros there and load with the defaults (since 0.12.3: on, a rainbow wave over
+  the whole colour wheel; before: off, white; half brightness, speed 3, 300 mA, zones following the keys). The default
+  status page (`lcd_screen.c`) has connection, WIN / MAC, signal and battery on top since 0.12.3. Fn shortcuts (the stock ones): Fn+Bksp on/off, Fn+Ins
   next effect, Fn+Del colour, Fn+Up / Down brightness, Fn+Left / Right speed, Fn+PgUp / PgDn next / previous preset
   (stock's unused side-LED keys 0x7F05 / 0x7F06); saved after 10 s of quiet, like the LCD page. Settings page: RGB lighting card; every change shows on the keyboard at once (staging write + APPLY without
   saving), Save keeps it, Cancel puts back what was shown before. Every slider has a 0-255 number beside it.
@@ -495,4 +496,5 @@ the wireless work step by step: [../docs/WIRELESS_PLAN.md](../docs/WIRELESS_PLAN
 | 0.11 | 2026-12-06 | settings over Bluetooth, passkey, battery, 0 % shutdown, live status, screen brightness | `0x60AD9DB7` |
 | 0.12 | 2026-12-06 to 12-18 | 2.4 GHz dongle, Fn+R pairing, SIGNAL widget, scenes v2, heatmap | `0xD050EB92` |
 | 0.12.1 | 2026-12-18 | WPM meter, start-up lighting, one file format, the one-click installer | `0x4CDFBCE8` |
-| **0.12.2** | 2026-12-18 | Win key lock (padlock on the WIN widget), battery level key (Fn+Space), protocol 20 | **`0x8CE7208B`** |
+| 0.12.2 | 2026-12-18 | Win key lock (padlock on the WIN widget), battery level key (Fn+Space), protocol 20 | `0x8CE7208B` |
+| **0.12.3** | 2026-12-18 | defaults: rainbow lighting, status page with connection / WIN / signal / battery on top | **`0x1C1809F0`** |

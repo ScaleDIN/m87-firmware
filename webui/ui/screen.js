@@ -12,10 +12,10 @@ const M87S = (() => {
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
   // ---------------------------------------------------------------- lcd_screen.c
-  const DEFAULT_PAGE = [[T.LINK, 0, 0, 6, 1, 1, C.ACCENT, 0], [T.BATT, 7, 0, 5, 1, 1, C.ACCENT, 0],
+  const DEFAULT_PAGE = [[T.LINK, 0, 0, 3, 1, 1, C.ACCENT, 0], [T.BATT, 9, 0, 3, 1, 1, C.ACCENT, 0],
     [T.CLOCK, 0, 1, 9, 3, 0, C.TEXT, C.ACCENT], [T.RING, 9, 1, 3, 3, 1, C.ACCENT, 0],
     [T.DATE, 0, 4, 6, 1, 0, C.MUTED, 0], [T.KEYS, 6, 4, 6, 1, 0, C.MUTED, 0], [T.LOCKS, 0, 5, 7, 1, 7, C.ACCENT, 0],
-    [T.WPM, 7, 5, 5, 1, 0, C.ACCENT2, 0]];
+    [T.WPM, 7, 5, 5, 1, 0, C.ACCENT2, 0], [T.OS, 3, 0, 3, 1, 0, C.ACCENT2, 0], [T.SIG, 6, 0, 3, 1, 1, C.ACCENT, 0]];
   const DEFAULT_COLORS = [[0x0A, 0x0F, 0x1E], [0x1C, 0x18, 0x38], [0xF1, 0xF4, 0xFF], [0x8C, 0x94, 0xBA],
     [0x4C, 0x55, 0x7C], [0x5E, 0xEA, 0xD4], [0xF5, 0xA3, 0xC7], [0x1D, 0x23, 0x42]];
   function defaults() {

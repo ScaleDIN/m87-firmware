@@ -129,7 +129,7 @@ def test_blank_flash_gives_defaults():
     assert d == read_all(1) == live()
     assert d[KNOB_OFF] == 1 and d[REV_OFF] == 0 and d[482:487] == bytes(5) and d[495:504] == bytes(9)
     assert d[504:509] == bytes([0xFF, 0xAB, 0xAA, 0x55, 0x15]) and d[509:512] == bytes(3)   # M87 LED places
-    assert d[487:495] == bytes([1, 0, 0, 0, 0, 128, 2, 0])          # RGB defaults (v0.8): off
+    assert d[487:495] == bytes([1, 1, 2, 0, 255, 128, 2, 0])        # RGB defaults (0.12.3): on, rainbow wave
     assert d[SCR] == 1 and d[SCR + 1] == 1                       # screen block v1, one page
     for layer in (0, 1):
         for idx in range(120):
@@ -481,7 +481,7 @@ def test_screen_block_checked():
     good = live()
     W0 = SCR + 28                                                 # page 0, widget 0
     cases = [(SCR, 2, SCR), (SCR + 1, 0, SCR + 1), (SCR + 1, 5, SCR + 1),
-             (W0, 15, W0), (W0 + 1, 9, W0 + 1),                   # type (14 SIGNAL is v0.12), x + w past the 12 columns
+             (W0, 15, W0), (W0 + 1, 10, W0 + 1),                   # type (14 SIGNAL is v0.12), x + w past the 12 columns
              (W0 + 6, 8, W0 + 6), (W0 + 5, 4, W0 + 5),            # colour slot, LINK option
              (SCR + 28 + 8 * 12, 0, None),                        # an unused page stays valid
              (SCR + 412, ord("a"), SCR + 412), (SCR + 500, 1, SCR + 500)]

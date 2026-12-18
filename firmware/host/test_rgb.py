@@ -141,7 +141,7 @@ def test_settings_layout_and_defaults():
     assert lib.sim_rgb_offset() == OFF and lib.sim_settings_size() == 1088 and lib.sim_rgb_size() == RS == 512 - OFF
     d = defaults()
     board = {**{i: 3 for i in range(84, 89)}, **{i: 2 for i in range(89, 96)}, **{i: 1 for i in range(96, 103)}}
-    assert d == rgb(on=0, bright=128, where=board), d     # off, white, half, medium speed, safe cap, the M87's LED places
+    assert d == rgb(on=1, effect=2, sat=255, bright=128, where=board), d   # on, rainbow wave, half, medium speed, safe cap, LED places
     assert lib.sim_rgb_check(d) == -1
     C.fresh()
     assert C.live()[OFF:OFF + RS] == d
@@ -190,7 +190,8 @@ def test_rgb_saved_and_loaded():
 
 # ---------------------------------------------------------------------------- Fn shortcuts
 def test_fn_keys():
-    r = defaults()
+    r = bytearray(defaults())
+    r[1], r[2], r[4] = 0, 0, 0                             # from off, solid, white (the defaults before 0.12.3)
     c, r = key(r, TOG)
     assert c and r[1] == 1
     c, r2 = key(r, TOG)

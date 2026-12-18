@@ -163,7 +163,7 @@
 .inl{display:flex;align-items:center;gap:10px;min-width:0}.inl small{flex:1;min-width:0}.inl button{flex:none}
 .ctl .seg.wrap.z5 button{flex:1 0 19%}                     /* the zones' five modes in one row */
 .ctl .seg.wrap.z5 button:nth-child(4n+1){border-left-width:0}.ctl .seg.wrap.z5 button:first-child{border-left-width:1px}
-#ktcard .ctl{margin-top:4px}#ktcard .ctl .crow{grid-template-columns:auto minmax(0,1fr)}#ktcard .seg button{white-space:nowrap}
+#ktcard .ctl{margin-top:4px}#ktcard .ctl .crow{grid-template-columns:9.5em minmax(0,1fr)}   /* one label width: the switches line up */#ktcard .seg button{white-space:nowrap}
 .anrow{display:grid;grid-template-columns:1fr;gap:6px}
 .anrow label{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
 .anrow label>input[type=number],.anrow .nu{width:7.5em;box-sizing:border-box;height:28px}

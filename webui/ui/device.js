@@ -84,7 +84,7 @@
   // ------------------------------------------------------------------ settings bytes <-> fields
   let SIZE = 1024;                            // 512 before firmware v0.7 (settings protocol < 4)
   const P_OFF = 480, R_OFF = 481, PG_OFF = 482, FL_OFF = 483, DL_OFF = 484, KF_OFF = 486, BR_OFF = 514;   // 514: screen dim 0-9 (protocol 16)
-  const RGB_OFF = 487, RGB_DEF = [1, 0, 0, 0, 0, 128, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xAB, 0xAA, 0x55, 0x15, 0, 0, 0];   // kb_rgb_t: ver, flags (bit0 on), effect, hue, sat, bright, speed, power,
+  const RGB_OFF = 487, RGB_DEF = [1, 1, 2, 0, 255, 128, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xAB, 0xAA, 0x55, 0x15, 0, 0, 0];   // kb_rgb_t: ver, flags (bit0 on), effect, hue, sat, bright, speed, power,
   const ZONE_OFF = RGB_OFF + 8, MAP_OFF = RGB_OFF + 17, WB_OFF = RGB_OFF + 22;   // then zone[3] {mode, hue, sat}, map[5], wb_cut[3]
   // second RGB block (firmware protocol 8, bytes 1024-1087): ver, range, bg hue / sat / brightness, ripple distance, fade
   const R2 = 1024, R2_DEF = [1, 255, 0, 0, 16, 100, 71];
@@ -571,9 +571,15 @@
     const old = differs ? FWOLD.find((o) => o.crc === ver) : null;   // a known earlier release: offer the update
     let later = false; try { later = !!old && localStorage.getItem('m87.fwLater') === fwLaterKey(); } catch (e) { /* no storage */ }
     const notice = !!old && !later && !fwRun;
-    $('fwcard').hidden = !(fwRun || fwStock || notice || $('fwmsg').textContent);   // a result message stays in sight
+    const msg = !!$('fwmsg').textContent;
+    const done = !fwRun && !fwStock && same && msg;        // just installed: say so, nothing more to install
+    const closeable = !fwRun && !fwStock && !notice && msg; // a result (done or failed) stays until Close
+    $('fwcard').hidden = !(fwRun || fwStock || notice || msg);
     $('fwlater').hidden = !notice;
-    $('fwh').textContent = notice ? `Firmware ${FW.version} is available` : 'Install the M87 firmware';
+    $('fwclose').hidden = !closeable;
+    $('fwinst').hidden = done;
+    $('fwh').textContent = fwRun ? `Installing firmware ${FW.version}` : done ? `Firmware ${FW.version} is installed`
+      : notice ? `Firmware ${FW.version} is available` : 'Install the M87 firmware';
     if (notice) $('fwlead').textContent = `Your keyboard runs v${old.v}. This page has v${FW.version} (${FW.date}): ${String(FW.notes || '').split('. ')[0].replace(/\.?$/, '.')}`
       + (fwUsb(dev) ? '' : ' Plug in the USB cable (switch on USB) and connect again to install it.');
     else if (!fwStock) $('fwlead').textContent = '';
@@ -662,6 +668,7 @@
   }
   $('fwinst').onclick = $('fwinst2').onclick = fwInstall;
   $('fwlater').onclick = () => { try { localStorage.setItem('m87.fwLater', fwLaterKey()); } catch (e) { /* no storage */ } drawFw(); };
+  $('fwclose').onclick = () => { fwSay(''); drawFw(); };
 
   // ------------------------------------------------------------------ Animations card (settings protocol 11: 0x32-0x37)
   // Stock's own format on the screen's flash: one raw 240x135 RGB565 (big-endian) frame per 64 KB block, animation 1

@@ -20,10 +20,10 @@ void rgb_defaults(kb_rgb_t *r)
 {
     memset(r, 0, sizeof *r);
     r->ver = 1;
-    r->flags = 0;          /* off until turned on (Fn+Bksp or the page) */
-    r->effect = 0;
+    r->flags = RGB_FLAG_ON;  /* on out of the box (0.12.3; before: off until Fn+Bksp or the page) */
+    r->effect = RGB_FX_WAVE; /* a rainbow: the wave over the whole colour wheel (rgb2 range 255) */
     r->hue = 0;
-    r->sat = 0;            /* white */
+    r->sat = 255;
     r->bright = 128;
     r->speed = 2;
     r->power = 0;          /* safe */
