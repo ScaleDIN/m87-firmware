@@ -107,7 +107,7 @@ typedef struct {
                                            *      v0.5-v0.6 records: 1 / 2 = the animations, migrated on load) */
     uint8_t  lcd_flags;                   /* 483: bit0 = no boot animation */
     uint16_t lcd_delay_ms;                /* 484: animation frame delay, 0 = stock's, else 10..2000 */
-    uint8_t  kb_flags;                    /* 486: bit0 = 6-key rollover only (NKRO off); 0 = NKRO (v0.6); bit1 = Mac mode */
+    uint8_t  kb_flags;                    /* 486: bit0 = 6-key rollover only (NKRO off); 0 = NKRO (v0.6); bit1 = Mac mode; bit2 = Win key lock (v0.12, proto 20) */
     kb_rgb_t rgb;                         /* 487-511: RGB lighting (v0.8; zeros in older records, see kb_rgb_t) */
     lcd_screen_t screen;                  /* 512-1023: status-page layouts and theme (v0.7, lcd_screen.h) */
     kb_rgb2_t rgb2;                       /* 1024-1087: RGB lighting, second block (v0.8) */
@@ -122,6 +122,8 @@ int  kb_code_known(uint16_t code);
 #define KB_LCD_PAGE_ANIM2   5u
 #define KB_FLAG_6KRO        0x01u
 #define KB_FLAG_MAC         0x02u    /* Mac mode (v0.10): Alt and GUI swapped, so they act as Option and Cmd */
+#define KB_FLAG_WINLOCK     0x04u    /* Win key lock (proto 20, Fn+Left Win as stock): no GUI in Windows mode */
+#define KB_FLAGS_ALL        (KB_FLAG_6KRO | KB_FLAG_MAC | KB_FLAG_WINLOCK)
 
 /* -1 if valid, else the first bad field: 0..239 keymap entry (layer*120 + idx), 240 knob_presses,
  * 241 knob_reverse, 242 (reserved bytes, before v0.8), 243 lcd_page, 244 lcd_flags, 245 lcd_delay_ms, 246 kb_flags,

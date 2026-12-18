@@ -395,10 +395,37 @@ static void w_link(const lcd_widget_t *w, const lcd_status_t *m, box_t b)
     }
 }
 
-/* OS: "WIN" or "MAC" in a lit chip */
+/* OS: "WIN" or "MAC" in a lit chip; with the Win key lock on (Windows mode, mac bit1) a padlock before "WIN",
+ * three rounded rectangles: the shackle, its opening in the chip colour, the body */
 static void w_os(const lcd_widget_t *w, const lcd_status_t *m, box_t b)
 {
-    chip(b, b.x1 - b.x0, m->mac ? "MAC" : "WIN", pal[w->color], pal[LCD_C_BG_TOP]);
+    int cw = b.x1 - b.x0, ch = imin(b.y1 - b.y0, 26), y, lh, lw, bh, t, gap, tw, x, ly, sx0, sx1, sy1;
+    const lcd_font_t *lf;
+    uint16_t fill = pal[w->color], ink = pal[LCD_C_BG_TOP];
+    if ((m->mac & 1) || !(m->mac & 2)) {
+        chip(b, cw, (m->mac & 1) ? "MAC" : "WIN", fill, ink);
+        return;
+    }
+    if (ch < 10 || cw < 10) return;
+    y = b.y0 + (b.y1 - b.y0 - ch) / 2;
+    lh = ch * 7 / 10;                               /* the padlock's height: shackle + body */
+    lw = lh * 7 / 10;
+    bh = lh / 2;
+    t = lw / 5 < 1 ? 1 : lw / 5;                    /* shackle thickness: the opening stays visible on small chips */
+    gap = ch / 8 < 2 ? 2 : ch / 8;
+    lf = fit(TF, NTF, "WIN", cw - 8 - lw - gap, ch - 10);
+    if (!lf) lf = fit(TF, NTF, "WIN", cw - 4 - lw - gap, ch - 4);
+    tw = lf ? gap + text_width(lf, "WIN") : 0;
+    x = b.x0 + (cw - lw - tw) / 2;
+    ly = y + (ch - lh) / 2;
+    sx0 = x + lw / 8;
+    sx1 = x + lw - lw / 8;
+    sy1 = ly + lh - bh + bh / 2;
+    add_rrect(b.x0, y, b.x0 + cw, y + ch, ch * 4 / 11, fill);
+    add_rrect(sx0, ly, sx1, sy1, (sx1 - sx0) / 2, ink);
+    add_rrect(sx0 + t, ly + t, sx1 - t, sy1, (sx1 - sx0 - 2 * t) / 2, fill);
+    add_rrect(x, ly + lh - bh, x + lw, ly + lh, lw / 6 < 1 ? 1 : lw / 6, ink);
+    if (lf) add_text(x + lw + gap, y + (ch + lf->cap) / 2, lf, ink, "WIN");
 }
 
 /* BATT: a battery icon filled to the level; opt bit0 the percentage beside it */

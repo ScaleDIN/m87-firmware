@@ -5,8 +5,8 @@ Bluetooth and the stock 2.4 GHz dongle, and is set up from an offline settings p
 instead of the maker's app. Every image keeps a stock-compatible updater, so the original firmware (or any other
 image) can always go back on over USB ([../RECOVERY.md](../RECOVERY.md)).
 
-**Current release: 0.12.1**, CRC `0x4CDFBCE8`, in [release/](release/) (`release.json` holds the version, size, CRC
-and SHA-256; the settings page's installer offers exactly that image). Settings protocol **19**.
+**Current release: 0.12.2**, CRC `0x8CE7208B`, in [release/](release/) (`release.json` holds the version, size, CRC
+and SHA-256; the settings page's installer offers exactly that image). Settings protocol **20**. 0.12.2 is not yet checked on the keyboard (0.12.1 is).
 
 ## What it does
 | area | | section |
@@ -53,7 +53,7 @@ The version history with every build's CRC is at the end: [History](#history).
 ## Settings
 - **What**: `kb_settings_t`, 1088 bytes (record version 3): 0-481 base and Fn keymaps (120 keys each, incl. the knob
   turns R7C0/R7C1), knob presses per click (1-8, default 1) and knob reverse; 482-486 screen page / flags / frame
-  delay and `kb_flags` (bit0 6 keys only, bit1 Mac mode); 487-511 lighting; 512-1023 screen layouts
+  delay and `kb_flags` (bit0 6 keys only, bit1 Mac mode, bit2 Win key lock); 487-511 lighting; 512-1023 screen layouts
   (`lcd_screen.h`, byte 514 brightness); 1024-1087 the second lighting block. Unknown key codes and out-of-range
   values are refused. Each protocol step is listed in `src/kb_cfg.h` (`KB_CFG_PROTO`); older records (512 and 1024
   bytes) load with the new parts filled in so nothing looks different.
@@ -68,7 +68,8 @@ The version history with every build's CRC is at the end: [History](#history).
   "select by pressing"). Full description in `src/kb_cfg.h`. It also works in Esc safe mode, to repair bad settings.
 - **Fn + Esc held 3 s** (stock's reset key, code 0x7C00): settings back to defaults and saved.
 - The stock Fn functions do what stock's do: lighting (Fn+Bksp / Ins / Del / arrows), screen page (Fn+End / Home),
-  Win / Mac (Fn+Tab), Bluetooth hosts (Fn+Q / W / E), 2.4 GHz pairing (Fn+R), Fn+Esc reset
+  Win / Mac (Fn+Tab), Win key lock (Fn+Left Win), battery level (Fn+Space held), Bluetooth hosts (Fn+Q / W / E),
+  2.4 GHz pairing (Fn+R), Fn+Esc reset. Stock's Fn+C (LCD still / animated, 0x7F0B) does nothing: the status pages replace it
   ([../docs/STOCK_SHORTCUTS.md](../docs/STOCK_SHORTCUTS.md)).
 - 482 `lcd_page`, 483 `lcd_flags` (bit 0 = no boot animation), 484 `lcd_delay_ms` (0 = the animation's own frame
   time, else 10-2000). The page shows each card only for the protocol that has it.
@@ -259,6 +260,10 @@ bring-up: [../docs/WIRELESS_PLAN.md](../docs/WIRELESS_PLAN.md).
 - **Sleep** (`ble_sleep.c`, stock's pin set-up): on battery only, deep sleep after 60 s without a host / dongle or
   30 min idle with one; a key wakes it (a restart that reconnects). Shared with 2.4 GHz (main.c `idle_sleep`).
 - **Mac mode** (kb_flags bit1, Fn+Tab or the page): Alt and GUI swap.
+- **Win key lock** (protocol 20, kb_flags bit2, Fn+Left Win or the page; stock's USER04): in Windows mode no GUI bit
+  reaches the computer, whichever key asks for it; Mac mode ignores it (Cmd). "WIN KEY LOCKED / UNLOCKED" pops up, and
+  the OS widget shows a padlock before WIN (status byte `mac` bit1). **Battery level** (Fn+Space held, stock's USER10):
+  "BATTERY 73%" with a level bar while held (stock lit the number row instead).
 
 ## 2.4 GHz dongle
 With the switch on 2.4G the keyboard talks to the **stock USB dongle** (`src/ble/rf24.c`, protocol in
@@ -489,4 +494,5 @@ the wireless work step by step: [../docs/WIRELESS_PLAN.md](../docs/WIRELESS_PLAN
 | 0.10 | 2026-11-28 | Bluetooth: 3 hosts, sleep, Mac mode, LINK / OS widgets | `0xDFFAD925` |
 | 0.11 | 2026-12-06 | settings over Bluetooth, passkey, battery, 0 % shutdown, live status, screen brightness | `0x60AD9DB7` |
 | 0.12 | 2026-12-06 to 12-18 | 2.4 GHz dongle, Fn+R pairing, SIGNAL widget, scenes v2, heatmap | `0xD050EB92` |
-| **0.12.1** | 2026-12-18 | WPM meter, start-up lighting, one file format, the one-click installer | **`0x4CDFBCE8`** |
+| 0.12.1 | 2026-12-18 | WPM meter, start-up lighting, one file format, the one-click installer | `0x4CDFBCE8` |
+| **0.12.2** | 2026-12-18 | Win key lock (padlock on the WIN widget), battery level key (Fn+Space), protocol 20 | **`0x8CE7208B`** |

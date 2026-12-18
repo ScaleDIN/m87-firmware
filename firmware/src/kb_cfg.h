@@ -27,7 +27,7 @@
 #include <stdint.h>
 #include "kb_core.h"
 
-#define KB_CFG_PROTO     19u               /* 2 = v0.5: bytes 482-485 are the LCD settings (same layout);
+#define KB_CFG_PROTO     20u               /* 2 = v0.5: bytes 482-485 are the LCD settings (same layout);
                                            * 3 = v0.6: byte 486 = kb_flags (bit0 = 6KRO only) */
                                            /* 4 = v0.7: 1024 bytes, 512-1023 = screen layouts (lcd_screen.h);
                                             *     lcd_page 0-3 status pages, 4 / 5 the animations
@@ -53,7 +53,10 @@
                                             * 18 = v0.12: scenes 224 bytes (26-byte layers: phase), new layer
                                             *     flags; built-in effects drawn as scenes
                                             * 19 = v0.12: start-up lighting (rgb2 1041-1043), command 0x2E
-                                            *     plays it now; layer effect 10 wpm */
+                                            *     plays it now; layer effect 10 wpm
+                                            * 20 = v0.12: kb_flags bit2 = Win key lock (0x7F04, Fn+Left
+                                            *     Win); 0x7F0A shows the battery level while held; live
+                                            *     status byte "mac" bit1 = Win key locked (OS widget) */
 #define KB_CFG_BASE      0xE0000u
 #define KB_CFG_SECTOR    0x1000u
 #define KB_CFG_MAGIC     0x5338374Du

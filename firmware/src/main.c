@@ -424,6 +424,32 @@ static void put_num(char *d, unsigned v)                      /* decimal, no lea
     *d = 0;
 }
 
+/* Fn+Space (0x7F0A, stock's USER10) held: "BATTERY 73%" with a level bar, kept up while the key is held. Stock
+ * lit the number row instead; the screen says it in one line. */
+static uint8_t g_bat_hold;
+
+static void bat_pop(uint32_t ms)
+{
+#if M87_BLE
+    if (ble_batt_mv()) {
+        char t[16] = "BATTERY ";
+        unsigned p = (unsigned)ble_batt_pct();
+        put_num(t + 8, p);
+        memcpy(t + strlen(t), "%", 2);
+        pop(t, (int)(p * 255u / 100u), 0, ms);
+        return;
+    }
+#endif
+    pop("NO BATTERY INFO", -1, 0, ms);
+}
+
+static void bat_poll(uint32_t ms)
+{
+    if (!g_bat_hold) return;
+    if (!kb_core_code_held(0x7F0A)) g_bat_hold = 0;          /* the pop-up stays its usual 1.5 s after */
+    else bat_pop(ms);
+}
+
 static const char *const FX_NAME[RGB_EFFECTS] = {"SOLID", "BREATHE", "WAVE", "SPIRAL", "REACTIVE", "RIPPLE", "STARS", "CUSTOM"};
 
 static void pop_rgb(uint16_t code, const kb_rgb_t *r, uint32_t ms)
@@ -664,6 +690,17 @@ static void lcd_poll(void)
             uint8_t f = (uint8_t)(s->kb_flags ^ KB_FLAG_MAC);
             kb_cfg_set_kb_flags(f, g_scan_ms);
             pop((f & KB_FLAG_MAC) ? "MAC MODE" : "WINDOWS MODE", -1, 0, ms);
+        } else if (code == 0x7F04) {                            /* Fn+Left Win: Win key lock on / off, saved (stock USER04) */
+            if (s->kb_flags & KB_FLAG_MAC) {
+                pop("MAC: NO WIN LOCK", -1, 0, ms);             /* Cmd is needed on a Mac: the lock is Windows only */
+            } else {
+                uint8_t f = (uint8_t)(s->kb_flags ^ KB_FLAG_WINLOCK);
+                kb_cfg_set_kb_flags(f, g_scan_ms);
+                pop((f & KB_FLAG_WINLOCK) ? "WIN KEY LOCKED" : "WIN KEY UNLOCKED", -1, 0, ms);
+            }
+        } else if (code == 0x7F0A) {                            /* Fn+Space held: the battery level (stock USER10) */
+            g_bat_hold = 1;
+            bat_pop(ms);
         } else if (code == 0x7F0C || code == 0x7F0D) {          /* Fn+knob: screen brighter / dimmer, saved */
             int d = (int)s->screen.dim + (code == 0x7F0C ? -1 : 1);
             char t[16] = "SCREEN ";
@@ -687,6 +724,7 @@ static void lcd_poll(void)
 #endif
         }
     }
+    bat_poll(ms);
 #if M87_BLE
     bt_poll(ms);
     rf_poll(ms);
@@ -719,7 +757,8 @@ static void lcd_poll(void)
     lcd_b91_set_dim(s->screen.dim);                     /* settings page / reset / load: follow the live setting */
     rtc_poll(ms, kb_core_idle());                       /* hourly clock-chip resync, only while no key is held */
     stats_poll(ms);
-    g_status.mac = (s->kb_flags & KB_FLAG_MAC) ? 1 : 0;         /* LINK / OS widgets */
+    g_status.mac = (s->kb_flags & KB_FLAG_MAC) ? 1                /* LINK / OS widgets: bit0 Mac mode, */
+                 : (s->kb_flags & KB_FLAG_WINLOCK) ? 2 : 0;       /* bit1 the Win key lock (Windows mode only) */
     g_status.link = 0;
     g_status.link_st = usb_dev_configured() ? 3 : 2;
     g_status.blink = 0;

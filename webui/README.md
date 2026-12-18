@@ -88,7 +88,8 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   many reached the computer (click the test box first). The keyboard side polls the debounced key state (command 0x25)
   every 30 ms while the card is on screen, so it shows every key, Fn and the knob press included. **Keys sent at once**
   switches n-key rollover (on by default) off and back on; a BIOS always gets 6 keys. **Computer**: Windows or Mac
-  (Alt and the Windows key swap places; Fn+Tab on the keyboard).
+  (Alt and the Windows key swap places; Fn+Tab on the keyboard). **Windows key**: Works or Locked (Windows mode only;
+  Fn+Left Win on the keyboard; firmware protocol 20), and the WIN widget on the screen shows a padlock while locked.
 - **Save to keyboard** (each card) sends its part, the keyboard checks it (CRC and every value) and stores it in its
   own flash (0xE0000), then the page reads it back. **Reset all to stock** = the shortcut sheet
   ([../docs/STOCK_SHORTCUTS.md](../docs/STOCK_SHORTCUTS.md)); on the keyboard itself, hold Fn+Esc for 3 s.

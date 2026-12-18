@@ -124,7 +124,7 @@ def test_blank_flash_gives_defaults():
     fresh()
     assert lib.sim_settings_size() == SIZE
     i = info()
-    assert i == dict(proto=19, mode=1, size=1088, keys=120, layers=2, knob_max=8, source=0, seq=0, unsaved=0), i
+    assert i == dict(proto=20, mode=1, size=1088, keys=120, layers=2, knob_max=8, source=0, seq=0, unsaved=0), i
     d = read_all(0)
     assert d == read_all(1) == live()
     assert d[KNOB_OFF] == 1 and d[REV_OFF] == 0 and d[482:487] == bytes(5) and d[495:504] == bytes(9)
@@ -429,7 +429,7 @@ def test_lcd_fields_default_zero_and_valid():
 
 def test_kb_flags_6kro_switch_valid():
     """byte 486 (v0.6): bit0 = 6KRO only; 0 (also every older record) = NKRO; bit1 (v0.10) = Mac mode;
-    other bits rejected (bad 246)."""
+    bit2 (protocol 20) = Win key lock; other bits rejected (bad 246)."""
     fresh()
     assert live()[486] == 0
     s = bytearray(settings())
@@ -440,10 +440,13 @@ def test_kb_flags_6kro_switch_valid():
     s[486] = 3                                           # 6KRO + Mac mode
     assert apply(bytes(s))[0] == 0
     assert live()[486] == 3
-    s[486] = 4
+    s[486] = 7                                           # + Win key lock (bit2, protocol 20)
+    assert apply(bytes(s))[0] == 0
+    assert live()[486] == 7
+    s[486] = 8
     st, seq, bad = apply(bytes(s))
     assert (st, bad) == (3, 246)
-    assert live()[486] == 3
+    assert live()[486] == 7
 
 
 def v1_record(seq, data512):

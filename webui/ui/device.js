@@ -50,7 +50,8 @@
     || ((c === 0x7F01 || c === 0x7F02 || c === 0x7F03 || c === 0x7F09) && !(info && info.proto >= 13))   // v0.10: Bluetooth, Mac
     || ((c === 0x7F0C || c === 0x7F0D) && !(info && info.proto >= 16))                                    // v0.11: screen brightness
     || (c === 0x7F00 && !(info && info.proto >= 17))                                                      // v0.12: Fn+R pairs the dongle (main.c rf_key)
-    || c === 0x7F04 || c === 0x7F0A || c === 0x7F0B;                                                       // not done (yet)
+    || ((c === 0x7F04 || c === 0x7F0A) && !(info && info.proto >= 20))                                      // v0.12: Win key lock, battery level
+    || c === 0x7F0B;                                                                                       // LCD still / animated: not offered
   const GROUPS = [
     ['Letters', range(0x04, 0x1D)], ['Numbers', range(0x1E, 0x27)], ['Function keys', [...range(0x3A, 0x45), ...range(0x68, 0x73)]],
     ['Editing and navigation', [0x29, 0x28, 0x2A, 0x2B, 0x2C, 0x39, 0x49, 0x4C, 0x4A, 0x4D, 0x4B, 0x4E, 0x52, 0x51, 0x50, 0x4F, 0x46, 0x47, 0x48, 0x65]],
@@ -59,7 +60,7 @@
     ['Keyboard', [0x5F10, 0x7C00]],
     ['Keypad', [0x53, 0x54, 0x55, 0x56, 0x57, 0x58, ...range(0x59, 0x63), 0x67, 0x85]],
     ['RGB lighting', [...range(0x7820, 0x782A), 0x7F05, 0x7F06]],
-    ['Screen and other stock keys', [0x7F07, 0x7F08, 0x7F0C, 0x7F0D, 0x7F04, 0x7F09, 0x7F0B]],
+    ['Screen and other stock keys', [0x7F07, 0x7F08, 0x7F0C, 0x7F0D, 0x7F04, 0x7F09, 0x7F0A]],   // 0x7F0B (LCD still) left out: the pages replace it
     ['Bluetooth', [0x7F01, 0x7F02, 0x7F03, 0x7F00]],
     ['Other keys', [0x66, ...range(0x74, 0x81), ...range(0x87, 0x98), 0x99, 0x9A, 0x9B, 0x9C]],
   ];
@@ -213,7 +214,7 @@
       await new Promise((r) => setTimeout(r, c === 0x23 || c === 0x24 ? 120 : 8));
       const o16 = (v) => [v & 255, v >> 8], o32 = (v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24];
       if (c === 0x01) return new Uint8Array([0, 0, 0, 0, ...o32(this.crc)]);
-      if (c === 0x20) return new Uint8Array([19, 1, ...o16(1088), 120, 2, 8, this.src, ...o32(this.seq), this.unsaved]);
+      if (c === 0x20) return new Uint8Array([20, 1, ...o16(1088), 120, 2, 8, this.src, ...o32(this.seq), this.unsaved]);
       if (c === 0x2E) { const l = this.live[1042] ? this.live[1042] * 100 : 3000;   // start-up lighting: [status][len_ms]
         return new Uint8Array([this.live[1041] && (this.live[488] & 1) && this.live[492] ? 0 : 2, ...o16(l)]); }
       if (c === 0x21) { const off = u16(p, 0), n = p[2], src = p[3] ? this.def : this.live; return new Uint8Array([0, ...o16(off), n, ...src.slice(off, off + n)]); }
@@ -1554,7 +1555,7 @@ What I want: ${want || '(describe it here)'}`;
     if (brOk()) work[BR_OFF] = scrBase[4];
     await scrPush(); scrBase = null;                     // the keyboard shows the saved page again
   });
-  secBar($('osmode').closest('.crow'), ['nkro'], () => cancelSec(['nkro']));   // under both key-test settings (kb_flags)
+  secBar($('winlock').closest('.crow'), ['nkro'], () => cancelSec(['nkro']));   // under the three key-test settings (kb_flags)
   secBar($('rf'), ['rgb'], async () => {
     if (!rgbBase || !work) return;
     rgbCopy(work, rgbBase); rgbBase = null;
@@ -1935,7 +1936,7 @@ ${want || '(describe the lighting here)'}`;
     const p = ['every key and the Fn layer', 'the knob'];
     if ('screen_page' in j) p.push('the screen settings');
     if ('screen_layout' in j) p.push('the screen pages');
-    if ('kb_flags' in j) p.push('NKRO / Mac mode');
+    if ('kb_flags' in j) p.push('NKRO / Mac mode / Win lock');
     if (j.lighting) p.push('the lighting' + (j.lighting.rgb2 && unb64(j.lighting.rgb2, 64, 'its lighting')[17] ? ' (with a start-up lighting)' : ''));
     return p;
   }
@@ -2141,7 +2142,7 @@ ${want || '(describe the lighting here)'}`;
   async function readInfo() {
     const r = await dev.cmd(0x20);
     info = { proto: r[0], mode: r[1], size: u16(r, 2), keys: r[4], layers: r[5], knobMax: r[6], source: r[7], seq: u32(r, 8), unsaved: r[12] };
-    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].includes(info.proto) || info.size !== (info.proto >= 8 ? 1088 : info.proto >= 4 ? 1024 : 512)) throw new Error('unknown settings format (protocol ' + info.proto + ')');
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(info.proto) || info.size !== (info.proto >= 8 ? 1088 : info.proto >= 4 ? 1024 : 512)) throw new Error('unknown settings format (protocol ' + info.proto + ')');
     SIZE = info.size;
   }
   async function connect(d) {
@@ -2310,8 +2311,10 @@ ${want || '(describe the lighting here)'}`;
   const p13 = () => !!(info && info.proto >= 13);      // v0.10: Connection + Win / Mac widgets, Mac mode (kb_flags bit1)
   const p14 = () => !!(info && info.proto >= 14);      // v0.11: Battery widget, "2.4G" in the Connection widget
   const p17 = () => !!(info && info.proto >= 17);      // v0.12: Signal widget, RSSI in the live status
+  const p20 = () => !!(info && info.proto >= 20);      // v0.12: Win key lock (kb_flags bit2), battery key
   $('nkro').onclick = (e) => { const b = e.target.closest('button'); if (!b || !nkOk() || busy) return; work[KF_OFF] = (work[KF_OFF] & ~1) | +b.dataset.v; draw(); };
   $('osmode').onclick = (e) => { const b = e.target.closest('button'); if (!b || !p13() || busy) return; work[KF_OFF] = (work[KF_OFF] & ~2) | (+b.dataset.v << 1); draw(); };
+  $('winlock').onclick = (e) => { const b = e.target.closest('button'); if (!b || !p20() || busy) return; work[KF_OFF] = (work[KF_OFF] & ~4) | (+b.dataset.v << 2); draw(); };
   function nkDraw() {
     const on = nkOk() && !busy;
     $('nkro').querySelectorAll('button').forEach((b) => { b.disabled = !on; b.classList.toggle('on', nkOk() && +b.dataset.v === (work[KF_OFF] & 1)); });
@@ -2321,6 +2324,10 @@ ${want || '(describe the lighting here)'}`;
     $('osmode').querySelectorAll('button').forEach((b) => { b.disabled = !(p13() && !busy); b.classList.toggle('on', p13() && +b.dataset.v === mac); });
     $('osmode').classList.toggle('edt', !!(p13() && saved && mac !== macSaved));
     $('osmode').title = info && !p13() ? 'Needs firmware v0.10 or later' : '';
+    const wl = (work ? work[KF_OFF] >> 2 : 0) & 1, wlSaved = (saved ? saved[KF_OFF] >> 2 : 0) & 1;
+    $('winlock').querySelectorAll('button').forEach((b) => { b.disabled = !(p20() && !busy); b.classList.toggle('on', p20() && +b.dataset.v === wl); });
+    $('winlock').classList.toggle('edt', !!(p20() && saved && wl !== wlSaved));
+    $('winlock').title = info && !p20() ? 'Needs firmware 0.12.2 or later' : mac ? 'Only in Windows mode: on a Mac the key is Cmd' : '';
   }
   function ktStop() { clearInterval(ktTimer); ktTimer = null; ktShow(new Set()); }
   function ktSync() {
@@ -2717,7 +2724,7 @@ ${want || '(describe the lighting here)'}`;
     const demo = { leds: 0x02, wpm: 62, keys_today: 12345, link: 1, link_st: 3, bat: 72, rssi: -62 };
     // connected (protocol 15): the keyboard's own lights, connection, battery and WPM; the OS chip follows the Mac
     // setting being edited. Otherwise demo values (Bluetooth host 1 connected, Caps on).
-    return { ...t, ...(kbLive || demo), hist: HISTDEMO, blink: 0, mac: work && (work[KF_OFF] & 2) ? 1 : 0 };
+    return { ...t, ...(kbLive || demo), hist: HISTDEMO, blink: 0, mac: !work ? 0 : (work[KF_OFF] & 2) ? 1 : (work[KF_OFF] & 4) ? 2 : 0 };   // bit1: the Win key lock
   }
   const ctx = $('sbc').getContext('2d'), img = ctx.createImageData(240, 135);
   function preview() {
@@ -2851,7 +2858,7 @@ ${want || '(describe the lighting here)'}`;
         b[PG_OFF] = j.screen_page; b[FL_OFF] = j.screen_flags; b[DL_OFF] = j.screen_delay_ms & 255; b[DL_OFF + 1] = j.screen_delay_ms >> 8;
       }
       if ('kb_flags' in j && info && info.proto >= 3) {             // v0.6 files; older files keep the current rollover
-        if (![0, 1].includes(j.kb_flags)) throw new Error('rollover setting out of range');
+        if (!Number.isInteger(j.kb_flags) || j.kb_flags < 0 || j.kb_flags > (info.proto >= 20 ? 7 : info.proto >= 13 ? 3 : 1)) throw new Error('rollover / Mac / Win lock setting out of range');
         b[KF_OFF] = j.kb_flags;
       }
       if ('screen_layout' in j && b.length >= 1024) {                // v0.7 files; older files keep the current layout

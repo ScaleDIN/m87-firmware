@@ -32,6 +32,8 @@ STOCK_FN = {
     32: 0x7F02,   # W: Bluetooth host 2
     33: 0x7F03,   # E: Bluetooth host 3
     34: 0x7F00,   # R: 2.4 GHz pairing (hold 3 s in 2.4G mode), stock's USER00
+    76: 0x7F04,   # Left Win: Win key lock on / off, stock's USER04
+    83: 0x7F0A,   # Space: battery level while held, stock's USER10
     0: 0x7C00,    # Esc: hold 3 s to reset
     106: 0x7F0C,  # knob right (R7C1): screen brighter (ours, not stock)
     105: 0x7F0D,  # knob left (R7C0): screen dimmer

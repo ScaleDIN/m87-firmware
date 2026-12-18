@@ -66,7 +66,7 @@ def random_case(rnd, i):
     m = dict(time_ok=int(rnd.random() < 0.85), hour=rnd.randrange(24), min=rnd.randrange(60), sec=rnd.randrange(60),
              wday=rnd.randrange(7), day=rnd.randint(1, 28), month=rnd.randint(1, 12), year=rnd.randrange(100),
              leds=rnd.randrange(8), wpm=rnd.choice([0, 7, 62, 140, 1500]), keys=rnd.choice([0, 9, 1234, 987654321]),
-             link=rnd.randrange(5), link_st=rnd.randrange(4), blink=rnd.randrange(2), mac=rnd.randrange(2),
+             link=rnd.randrange(5), link_st=rnd.randrange(4), blink=rnd.randrange(2), mac=rnd.randrange(4),
              bat=rnd.choice([255, 0, 5, 19, 20, 21, 64, 99, 100]),
              rssi=rnd.choice([0, -1, -45, -60, -61, -70, -71, -80, -81, -90, -91, -99, -100, -127]))
     hist = [rnd.randrange(256) if rnd.random() < 0.7 else 0 for _ in range(30)]

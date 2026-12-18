@@ -74,7 +74,7 @@ int kb_settings_check(const kb_settings_t *s)
     if (s->lcd_page > KB_LCD_PAGE_ANIM2) return 243;
     if (s->lcd_flags & ~KB_LCD_NO_BOOT_ANIM) return 244;
     if (s->lcd_delay_ms && (s->lcd_delay_ms < 10 || s->lcd_delay_ms > 2000)) return 245;
-    if (s->kb_flags & ~(KB_FLAG_6KRO | KB_FLAG_MAC)) return 246;
+    if (s->kb_flags & ~KB_FLAGS_ALL) return 246;
     {
         int b = rgb_check(&s->rgb);
         if (b >= 0) return 247 + b;
@@ -215,10 +215,13 @@ void kb_core_flush(void)
 }
 
 /* ---------------------------------------------------------------- report building */
-/* Mac mode: left / right Alt and GUI change places (bits 2 <-> 3, 6 <-> 7), so the key next to Space is Cmd */
+/* Mac mode: left / right Alt and GUI change places (bits 2 <-> 3, 6 <-> 7), so the key next to Space is Cmd.
+ * Windows mode with the Win key lock on: no GUI at all (bits 3 and 7), whichever key asks for it. Mac mode
+ * ignores the lock: Cmd is needed there. */
 static uint8_t os_mods(uint8_t m)
 {
-    if (!set || !(set->kb_flags & KB_FLAG_MAC)) return m;
+    if (!set) return m;
+    if (!(set->kb_flags & KB_FLAG_MAC)) return (set->kb_flags & KB_FLAG_WINLOCK) ? (uint8_t)(m & ~0x88u) : m;
     return (uint8_t)((m & 0x33u) | (m & 0x44u) << 1 | (m & 0x88u) >> 1);
 }
 

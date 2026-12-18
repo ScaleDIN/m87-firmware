@@ -252,8 +252,25 @@ const M87S = (() => {
     }
   }
 
-  // OS: WIN / MAC in a lit chip
-  function wOs(w, m, b) { chip(b, b.x1 - b.x0, m.mac ? 'MAC' : 'WIN', pal[w.color], pal[C.BG_TOP]); }
+  // OS: WIN / MAC in a lit chip; with the Win key lock on (Windows mode, mac bit1) a padlock before WIN (lcd_status.c w_os)
+  function wOs(w, m, b) {
+    const cw = b.x1 - b.x0, ch = Math.min(b.y1 - b.y0, 26), fill = pal[w.color], ink = pal[C.BG_TOP];
+    if ((m.mac & 1) || !(m.mac & 2)) { chip(b, cw, (m.mac & 1) ? 'MAC' : 'WIN', fill, ink); return; }
+    if (ch < 10 || cw < 10) return;
+    const y = b.y0 + idiv(b.y1 - b.y0 - ch, 2);
+    const lh = idiv(ch * 7, 10), lw = idiv(lh * 7, 10), bh = idiv(lh, 2);
+    const t = idiv(lw, 5) < 1 ? 1 : idiv(lw, 5), gap = idiv(ch, 8) < 2 ? 2 : idiv(ch, 8);
+    let lf = fit(TF(), 'WIN', cw - 8 - lw - gap, ch - 10);
+    if (!lf) lf = fit(TF(), 'WIN', cw - 4 - lw - gap, ch - 4);
+    const tw = lf ? gap + textWidth(lf, 'WIN') : 0;
+    const x = b.x0 + idiv(cw - lw - tw, 2), ly = y + idiv(ch - lh, 2);
+    const sx0 = x + idiv(lw, 8), sx1 = x + lw - idiv(lw, 8), sy1 = ly + lh - bh + idiv(bh, 2);
+    addRrect(b.x0, y, b.x0 + cw, y + ch, idiv(ch * 4, 11), fill);
+    addRrect(sx0, ly, sx1, sy1, idiv(sx1 - sx0, 2), ink);
+    addRrect(sx0 + t, ly + t, sx1 - t, sy1, idiv(sx1 - sx0 - 2 * t, 2), fill);
+    addRrect(x, ly + lh - bh, x + lw, ly + lh, idiv(lw, 6) < 1 ? 1 : idiv(lw, 6), ink);
+    if (lf) addText(x + lw + gap, y + idiv(ch + lf.cap, 2), lf, ink, 'WIN');
+  }
 
   // BATT: a battery icon filled to the level; opt bit0 the percentage beside it
   function wBatt(w, m, b) {

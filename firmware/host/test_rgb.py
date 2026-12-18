@@ -145,7 +145,7 @@ def test_settings_layout_and_defaults():
     assert lib.sim_rgb_check(d) == -1
     C.fresh()
     assert C.live()[OFF:OFF + RS] == d
-    assert C.info()["proto"] == 19
+    assert C.info()["proto"] == 20
 
 
 def test_bad_values_rejected():

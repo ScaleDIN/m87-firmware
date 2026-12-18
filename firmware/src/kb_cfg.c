@@ -147,7 +147,7 @@ void kb_cfg_set_rgb(const kb_rgb_t *r, const kb_rgb2_t *r2, uint32_t now_ms)
 
 void kb_cfg_set_kb_flags(uint8_t flags, uint32_t now_ms)
 {
-    if (flags & ~(KB_FLAG_6KRO | KB_FLAG_MAC) || flags == live.kb_flags) return;
+    if (flags & ~KB_FLAGS_ALL || flags == live.kb_flags) return;
     live.kb_flags = flags;
     staging.kb_flags = flags;
     unsaved = 1;

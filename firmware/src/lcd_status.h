@@ -30,7 +30,7 @@ typedef struct {
     uint8_t  link;                   /* 0 = USB, 1-3 = Bluetooth host 1-3, 4 = switch on 2.4G (runs as USB) */
     uint8_t  link_st;                /* 0 off, 1 pairing, 2 waiting / reconnecting, 3 connected (USB: 3 configured) */
     uint8_t  blink;                  /* 0 / 1: the LINK chip blinks with it while pairing or waiting */
-    uint8_t  mac;                    /* 1 = Mac mode (Fn+Tab) */
+    uint8_t  mac;                    /* bit0 = Mac mode (Fn+Tab); bit1 = Win key locked (Fn+Left Win, Windows mode) */
     uint8_t  bat;                    /* v0.11: battery 0-100 %, 255 = no reading (BATT widget) */
     int8_t   rssi;                   /* v0.12: radio strength in dBm (-127..-1), 0 = no radio link (SIGNAL widget) */
 } lcd_status_t;

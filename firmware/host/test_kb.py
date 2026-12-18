@@ -316,6 +316,35 @@ def test_mac_mode_swaps_alt_and_gui():
     release(lalt)
 
 
+def test_win_lock_blocks_gui_in_windows_mode_only():
+    fresh()
+    l0 = KEYMAP["layer0"]
+    where = {c: IDX(r, k) for r, row in enumerate(l0) for k, c in enumerate(row)}
+    lalt, lgui, a = where[0xE2], where[0xE3], where[0x04]
+    lib.sim_set_kb_flags(0x04)                          # Windows mode, Win key locked
+    press(lgui)
+    assert kb_reports() == []                           # no GUI bit at all: nothing changes, nothing sent
+    press(a)
+    assert kb_reports()[-1] == rep(0x00, 0x04)          # other keys still go out (no Win+A)
+    release(a); release(lgui)
+    press(lalt)
+    assert kb_reports()[-1] == rep(0x04)                # Alt untouched
+    release(lalt)
+    kb_reports()
+    lib.sim_set_kb_flags(0x06)                          # Mac mode ignores the lock: Cmd is needed there
+    press(lalt)
+    assert kb_reports() == [rep(0x08)]                  # LAlt -> Cmd, as plain Mac mode
+    release(lalt)
+    press(lgui)
+    assert kb_reports()[-1] == rep(0x04)                # LGui -> Option
+    release(lgui)
+    kb_reports()
+    lib.sim_set_kb_flags(0x00)
+    press(lgui)
+    assert kb_reports() == [rep(0x08)]                  # unlocked: LGui again
+    release(lgui)
+
+
 def test_nkro_reports_every_held_key():
     """The NKRO report carries all held keys at once, the boot report the oldest six; both come from the same
     key events, so with up to six keys they say the same thing."""
