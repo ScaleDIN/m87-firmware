@@ -174,4 +174,6 @@
 .anrow label.anend small{grid-column:2;text-align:right}
 .anplay{gap:6px;margin:-2px 0 4px}.anplay button{padding:2px 10px}.anplay small{white-space:nowrap}
 #ankind{margin-right:6px}
+.bkh{margin:14px 0 0;font-size:13px}
+.anone{display:flex;flex-direction:column}.anins{margin-top:auto;padding-top:8px}.anins button{flex:1}
 button.o{background:transparent;color:var(--fg);border:1px solid var(--line)}   /* harmless secondary (red .d = it removes something) */

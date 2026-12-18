@@ -11,6 +11,11 @@ data unique to this keyboard (see below). Keep a copy somewhere safe outside thi
 
 Speed: internal 1 MB in 19 s, external 8 MB in 150 s (about 55 KB/s, limited by the 64-byte HID reports).
 
+The settings page makes the same two files (Backup card: **Back up keyboard memory…** / **Back up screen memory…**,
+named `m87-keyboard-memory-<date>.bin` / `m87-screen-memory-<date>.bin`), with the same read-only commands, so
+nobody needs Python for them; it offers both right after a firmware install, and a screen backup before the first
+animation install.
+
 ## Internal flash at the time of the dump
 | range | contents |
 |---|---|

@@ -13,7 +13,7 @@ file as its GitHub Pages site (`docs/index.html`).
 - **USB cable**: everything, including installing firmware, animations and the font pack.
 - **Bluetooth**: once the keyboard is paired with the computer, Connect lists it too (Chrome on Windows names it
   "Unknown Device (320F:5055)"; the page accepts it when it answers like our firmware). Everything except firmware
-  updates and screen animations (installing, factory restore and "Load from keyboard"), which need the cable:
+  updates and screen animations (installing, factory restore and "From keyboard"), which need the cable:
   a frame is ~1,160 reports, so a full set over Bluetooth would take tens of minutes against ~2 by cable.
 - **Not through the 2.4 GHz dongle** (parked 2026-12-18): the stock dongle forwards VIA commands to the keyboard but
   never accepted our firmware's replies, reset itself after ~1 s and then typed stray keys
@@ -65,11 +65,15 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   (animations 1 and 2 loop as on the screen; the boot animation plays once and stays on its last frame, as the keyboard
   shows it), or **Make one with AI** (a prompt for a canvas draw function, **Loops** or **Plays once**: the second asks
   for a build-up that ends on its final picture, `const LOOP = false` gives the last frame t = 1; the code runs in a
-  sandboxed worker with no access to the keyboard, the page or the network). **Install on keyboard** writes and checks
-  every frame (a few minutes). **Load from keyboard** reads back what is there (cable only). **Factory animations…** /
+  sandboxed worker with no access to the keyboard, the page or the network). **Install on keyboard** in each slot writes and checks
+  that slot's frames (about 1.7 s each); the keyboard keeps the other two. Animation 2 sits right after animation 1's
+  frames, so a new animation 1 with another frame count reads animation 2 back and writes it again after it; the two
+  share 69 frames with what the keyboard has (the page says how many fit). **From keyboard** in each slot reads back what the keyboard has in that slot (cable only; the other slots stay as they are). **Factory animations…** /
   **Original boot animation…** put the maker's back from a backup of the screen memory, so make one **before** your
-  first install: `python flasher/m87flash.py dump external backups/external_1.bin` (8 MB, read-only; `pip install
-  hidapi`). Same from the command line: `tools/m87anim.py`.
+  first install: **Back up screen memory…** (here or in the Backup card; 8 MB, about 2.5 min, read-only, cable only).
+  The first install asks for one if this browser hasn't saved one yet. Or from Python: `python flasher/m87flash.py
+  dump external backups/external_1.bin` (`pip install hidapi`); the files are the same. Same from the command line:
+  `tools/m87anim.py`.
 - **RGB lighting**: on / off, effect (Solid, Breathe, Wave, Spiral, Reactive, Ripple, Stars, Custom), colour,
   saturation, brightness, speed, colour range, background under reactive / ripple / stars, ripple distance, fade,
   current cap (300 / 600 mA / off), colour balance. **Edge lights** and **Middle strip**: follow the keys, own colour,
@@ -88,7 +92,11 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
 - **Save to keyboard** (each card) sends its part, the keyboard checks it (CRC and every value) and stores it in its
   own flash (0xE0000), then the page reads it back. **Reset all to stock** = the shortcut sheet
   ([../docs/STOCK_SHORTCUTS.md](../docs/STOCK_SHORTCUTS.md)); on the keyboard itself, hold Fn+Esc for 3 s.
-- **Fn shortcuts** lists the Fn layer; **Backup** saves / loads everything as a file; **Recovery** explains safe mode
+- **Fn shortcuts** lists the Fn layer; **Backup** saves / loads everything as a file, and
+  saves the two memory chips (**Back up screen memory…**, 8 MB: the maker's animations; **Back up keyboard memory…**,
+  1 MB: the original firmware's settings and the calibration and Bluetooth address unique to the keyboard). Both only
+  read (`firmware/src/dump.h`), over the cable, with our firmware (the original has no read-back); right after a
+  firmware install the page offers both; **Recovery** explains safe mode
   and the way back to the original firmware; **Diagnostics** shows the stored record.
 
 ## Files

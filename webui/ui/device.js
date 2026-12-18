@@ -49,7 +49,8 @@
   const inactive = (c) => (c >= 0x7820 && c <= 0x782A && !rgbLive()) || ((c === 0x7F05 || c === 0x7F06) && !(info && info.proto >= 7))
     || ((c === 0x7F01 || c === 0x7F02 || c === 0x7F03 || c === 0x7F09) && !(info && info.proto >= 13))   // v0.10: Bluetooth, Mac
     || ((c === 0x7F0C || c === 0x7F0D) && !(info && info.proto >= 16))                                    // v0.11: screen brightness
-    || c === 0x7F00 || c === 0x7F04 || c === 0x7F0A || c === 0x7F0B;                                      // not done (yet)
+    || (c === 0x7F00 && !(info && info.proto >= 17))                                                      // v0.12: Fn+R pairs the dongle (main.c rf_key)
+    || c === 0x7F04 || c === 0x7F0A || c === 0x7F0B;                                                       // not done (yet)
   const GROUPS = [
     ['Letters', range(0x04, 0x1D)], ['Numbers', range(0x1E, 0x27)], ['Function keys', [...range(0x3A, 0x45), ...range(0x68, 0x73)]],
     ['Editing and navigation', [0x29, 0x28, 0x2A, 0x2B, 0x2C, 0x39, 0x49, 0x4C, 0x4A, 0x4D, 0x4B, 0x4E, 0x52, 0x51, 0x50, 0x4F, 0x46, 0x47, 0x48, 0x65]],
@@ -114,20 +115,23 @@
       });
       const p = this.q.then(run, run); this.q = p.catch(() => {}); return p;
     }
-    // the read-only dump (0x12): data reports [0x12][n][0][addr u32][n bytes] ..., then [0x92][9][0][status][len][crc]
-    readExt(addr, len, ms = 20000) {
+    // the read-only dump (firmware/src/dump.h): 0x11 the keyboard's own flash, 0x12 the screen's. Data reports
+    // [cmd][n][0][addr u32][n bytes] ..., then [cmd | 0x80][9][0][status][len][crc]
+    readExt(addr, len, ms = 20000) { return this.readMem(0x12, addr, len, ms); }
+    readInt(addr, len, ms = 20000) { return this.readMem(0x11, addr, len, ms); }
+    readMem(c, addr, len, ms) {
       const run = () => new Promise((ok, fail) => {
         const out = new Uint8Array(len);
         const t = setTimeout(() => { this.stream = null; fail(new Error('the read stopped')); }, ms);
         this.stream = (b) => {
-          if (b[0] === 0x12) { const a = u32(b, 3) - addr, n = b[1]; if (a >= 0 && a + n <= len) out.set(b.slice(7, 7 + n), a); return; }
-          if (b[0] !== 0x92) return;
+          if (b[0] === c) { const a = u32(b, 3) - addr, n = b[1]; if (a >= 0 && a + n <= len) out.set(b.slice(7, 7 + n), a); return; }
+          if (b[0] !== (c | 0x80)) return;
           this.stream = null; clearTimeout(t);
           if (b[3] !== 0) fail(new Error('read refused (status ' + b[3] + ')'));
           else if (u32(b, 8) !== crc32(out)) fail(new Error('the read came back damaged'));
           else ok(out);
         };
-        const p = new Uint8Array(63); p[0] = 0x12; p[1] = 8; p.set([addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >>> 24, len & 255, (len >> 8) & 255, (len >> 16) & 255, len >>> 24], 3);
+        const p = new Uint8Array(63); p[0] = c; p[1] = 8; p.set([addr & 255, (addr >> 8) & 255, (addr >> 16) & 255, addr >>> 24, len & 255, (len >> 8) & 255, (len >> 16) & 255, len >>> 24], 3);
         this.d.sendReport(5, p).catch((e) => { this.stream = null; clearTimeout(t); fail(e); });
       });
       const p = this.q.then(run, run); this.q = p.catch(() => {}); return p;
@@ -193,6 +197,7 @@
     cmd(c, payload = [], ms = TIMEOUT) { return this.run(c, payload, true, ms); }
     send(c, payload = []) { return this.run(c, payload, false, TIMEOUT); }
     readExt() { return Promise.reject(new Error('USB only: connect with the cable to read flash back')); }
+    readInt() { return this.readExt(); }
     close() { return this.d.close().catch(() => {}); }
   }
   const DEFAULTS = /*DEFAULTS*/[];
@@ -273,6 +278,12 @@
       await new Promise((r) => setTimeout(r, 30));
       const out = new Uint8Array(len).fill(0xFF), fl = this.fl || new Map();
       for (let i = 0; i < len; i++) { const b = fl.get((addr + i) >>> 16); if (b) out[i] = b[(addr + i) & 0xFFFF]; }
+      return out;
+    }
+    async readInt(addr, len) {                           // the keyboard's own flash: blank in the demo but for a marker
+      await new Promise((r) => setTimeout(r, 30));
+      const out = new Uint8Array(len).fill(0xFF);
+      if (addr <= 0xFF000 && addr + len > 0xFF000) out.set([0xDE, 0x40, 0x7A, 0x11, 0x5E, 0xC4], 0xFF000 - addr);   // a made-up "MAC"
       return out;
     }
     close() { return Promise.resolve(); }
@@ -625,6 +636,20 @@
     fwSay(`Firmware ${FW.version} installed and checked: it runs, and its updater answers.`, 'ok');
     await connect(DEMO ? found.d : new HidDev(found.d));
     await fwFonts();
+    await fwBackupOffer();
+  }
+  // right after an install: the first moment the page can read the keyboard's memory (stock has no read-back)
+  async function fwBackupOffer() {
+    const want = ['keyboard', 'screen'].filter((k) => !K.store.get(MEM[k].key, ''));
+    if (!want.length || !bkOk()) return;
+    const before = $('fwmsg').textContent, cls = $('fwmsg').className.replace('msg', '').trim();
+    const mb = want.reduce((t, k) => t + (MEM[k].size >> 20), 0), sec = want.reduce((t, k) => t + MEM[k].sec, 0);
+    if (!confirm(`${before}\n\nSave backups of the ${want.map((k) => MEM[k].name).join(' and the ')} now (${mb} MB, ${mins(sec)})? `
+      + 'They only read. The screen memory holds the maker\u2019s animations: it\u2019s the only way to put them back after you install your own. '
+      + 'You can also do this later in the Backup card.')) { fwSay(before, cls); return; }
+    const saved = [];
+    for (const k of want) if (await memBackup(k, fwSay, false)) saved.push(MEM[k].name); else return;
+    fwSay(`${before} Backups saved: ${saved.join(' and ')} (in your Downloads folder; keep them somewhere safe).`, 'ok');
   }
   // first install: the screen's fonts (font pack) aren't there yet
   async function fwFonts() {
@@ -732,6 +757,7 @@
     const total = anUsed(0) + anUsed(1);
     $('anbudget').textContent = `${anUsed(0)} + ${anUsed(1)} of ${AMAX} frames` + (an[2].src ? `, boot ${anUsed(2)} of ${BMAX}` : '');
     $('anbudget').className = total > AMAX ? 'bad' : 'mut';
+    const usbOnly = !!(dev && (dev.viaBt || dev.viaRf));
     for (const s of [0, 1, 2]) {
       const a = an[s], el = $('an' + s);
       $('an' + s + 'src').textContent = a.src ? `${a.name}: ${a.src.frames.length} frame${a.src.frames.length > 1 ? 's' : ''}, ${(a.src.total / 1000).toFixed(1)} s` : 'empty';
@@ -741,19 +767,20 @@
       er.max = sn; er.value = a.src ? a.end : 1;
       el.querySelector('[data-a=endv]').textContent = !a.src ? '' : a.end >= sn ? 'the whole GIF'
         : `frame ${a.end} of ${sn} (${(anLen(a) / 1000).toFixed(1)} of ${(a.src.total / 1000).toFixed(1)} s)`;
-      el.querySelectorAll('input, button').forEach((b) => { b.disabled = anBusy || (!a.src && b.dataset.a !== 'file')
-        || (b.dataset.a === 'end' && a.src && a.src.frames.length < 2); });
+      el.querySelectorAll('input, button').forEach((b) => { b.disabled = anBusy || (!a.src && b.dataset.a !== 'file' && b.dataset.a !== 'load')
+        || (b.dataset.a === 'end' && a.src && a.src.frames.length < 2) || ((b.dataset.a === 'load' || b.dataset.a === 'install') && !anOk()); });
+      el.querySelector('[data-a=install]').title = usbOnly ? 'USB only: connect with the cable (switch on USB) to install it'
+        : !dev ? 'Connect the keyboard to install it' : !a.src ? 'Open a GIF or use AI code first'
+        : `Write this slot into the keyboard's screen memory; the other ${s === 2 ? 'animations stay' : 'animation and the boot animation stay'} as they are`;
+      el.querySelector('[data-a=load]').title = usbOnly ? 'USB only: connect with the cable (switch on USB) to read it back'
+        : !dev ? 'Connect the keyboard to show what it has in this slot'
+        : `Show what the keyboard has now in this slot (reads every frame back; about 1.3 s each)`;
       el.querySelectorAll('[data-a=fit] button').forEach((b) => b.classList.toggle('on', b.dataset.v === a.fit));
       if (!a.src) { const c = $('an' + s + 'cv').getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, AW, AH); }
     }
-    const any = !!(an[0].src || an[1].src || an[2].src);
-    $('aninst').disabled = anBusy || !anOk() || !any || total > AMAX;
     $('anfac').disabled = $('anfacb').disabled = anBusy || !anOk();
-    const usbOnly = !!(dev && (dev.viaBt || dev.viaRf));
-    $('anload').disabled = anBusy || !anOk();
-    $('anload').title = usbOnly ? 'USB only: connect with the cable (switch on USB) to read the animations back'
-      : 'Show what the keyboard has now in the three slots (reads every frame back; about 1.3 s each)';
-    for (const id of ['aninst', 'anfac', 'anfacb']) { const b = $(id); if (b.dataset.tip == null) b.dataset.tip = b.title;
+    if (bkReady) bkDraw();
+    for (const id of ['anfac', 'anfacb']) { const b = $(id); if (b.dataset.tip == null) b.dataset.tip = b.title;
       b.title = usbOnly ? 'USB only: connect with the cable (switch on USB) to install animations' : b.dataset.tip; }
     for (const id of ['anrun0', 'anrun1', 'anrun2', 'anai', 'anex']) $(id).disabled = anBusy;
     const cur = $('anmsg').textContent;
@@ -768,6 +795,7 @@
     }
   }
   var anHint = ['', ''];                                 // var: draw() may run before this line
+  var bkReady = false;                                   // the memory backups' code has run (bkDraw)
   // previews, each at its own frame time. Animations 1 and 2 loop as on the screen; the boot animation plays once
   // and stays on its last frame, as the keyboard shows it before the status page. Play / Pause / Restart per slot.
   setInterval(() => {
@@ -793,6 +821,8 @@
     const el = $('an' + s);
     el.querySelector('[data-a=file]').onclick = () => { anPick = s; $('anfile').value = ''; $('anfile').click(); };
     el.querySelector('[data-a=clear]').onclick = () => anSet(s, null, '');
+    el.querySelector('[data-a=load]').onclick = () => anLoad(s);
+    el.querySelector('[data-a=install]').onclick = () => anInstall(s);
     el.querySelector('[data-a=fit]').onclick = (e) => { const b = e.target.closest('button'); if (b) { an[s].fit = b.dataset.v; anDraw(); } };
     el.querySelector('[data-a=n]').addEventListener('change', (e) => {
       const a = an[s]; if (!a.src) return;
@@ -994,66 +1024,137 @@ What I want: ${want || '(describe it here)'}`;
       throw e;
     } finally { $('anprog').hidden = true; }
   }
-  $('aninst').onclick = async () => {
-    if (!anOk() || anBusy) return;
-    const raw = (s) => (an[s].src ? anFrames(s).map((x) => x.raw) : []);
-    const f0 = raw(0), f1 = raw(1), fb = raw(2), n = f0.length + f1.length + fb.length;
-    if (!n) return;
-    const what = [f0.length || f1.length ? `animations (${f0.length} + ${f1.length} frames)` : '', fb.length ? `boot animation (${fb.length} frames)` : '']
-      .filter(Boolean).join(' and the ');
-    if (!confirm(`Install the ${what} on the keyboard? This replaces what the screen has there (about ${Math.max(1, Math.round(n * 1.7 / 60))} min). ` +
-      'Keep the keyboard plugged in; the originals can be put back from your backup.')) return;
+  // ---- installing one slot; the keyboard keeps the other two. Animation 2 sits right after animation 1's frames
+  // (lcd_core.c: block 0x3B + n1), so a new animation 1 with another frame count moves animation 2: it is read back
+  // first and written again after it. A new animation 2 goes right after the keyboard's animation 1.
+  const mins = (sec) => (sec < 90 ? `about ${Math.max(10, Math.round(sec / 10) * 10)} s` : `about ${Math.round(sec / 60)} min`);
+  async function anInstall(s) {
+    if (!anOk() || anBusy || !an[s].src) return;
+    const fr = anFrames(s).map((x) => x.raw), d = Math.round(an[s].d);
+    let inf;
+    try { inf = await dev.cmd(0x39); } catch (e) { anSay('The keyboard didn\u2019t answer: ' + e.message, 'bad'); return; }
+    const n1 = inf[1], n2 = inf[2], d1 = u16(inf, 3), d2 = u16(inf, 5);
+    let first = BBASE, end = [fr.length, 0, d & 255, d >> 8, 0, 0, 3], move = 0;
+    if (s < 2) {
+      const other = s ? n1 : n2;
+      if (fr.length + other > AMAX) {
+        anSay(`Too many frames: animation ${2 - s} on the keyboard has ${other}, and the two share ${AMAX}. `
+          + `Set Frames to ${AMAX - other} or fewer${other ? `, or install a shorter animation ${2 - s} first` : ''}.`, 'bad');
+        return;
+      }
+      first = s ? ABASE + n1 : ABASE;
+      move = s === 0 && fr.length !== n1 ? n2 : 0;      // animation 2 has to move
+      end = s ? [n1, fr.length, d1 & 255, d1 >> 8, d & 255, d >> 8, 1] : [fr.length, n2, d & 255, d >> 8, d2 & 255, d2 >> 8, 1];
+    }
+    if (!(await bkBeforeInstall())) return;
+    const sec = (fr.length + move) * 1.7 + move * 1.3;
+    if (!confirm(`Install ${AN_NAME[s].toLowerCase()} on the keyboard (${fr.length} frames at ${d} ms, ${mins(sec)})? It replaces what the keyboard has there`
+      + (s < 2 ? `; animation ${2 - s} stays as it is` + (move ? ` (it moves: its ${move} frames are read back and written again)` : '') : '')
+      + '. Keep the keyboard plugged in; the originals can be put back from your backup.')) return;
     anBusy = true; anDraw();
-    const done = [];
     try {
-      if (f0.length || f1.length) {
-        const d1 = Math.round(an[0].src ? an[0].d : 100), d2 = Math.round(an[1].src ? an[1].d : d1);
-        const r = await anWrite([...f0, ...f1], ABASE, [f0.length, f1.length, d1 & 255, d1 >> 8, d2 & 255, d2 >> 8, 1]);
-        done.push(`animation 1 ${r[1]} frames, animation 2 ${r[2]} frames (Fn+End / Fn+Home)`);
+      const frames = [...fr];
+      if (move) {
+        $('anprog').hidden = false;
+        for (let i = 0; i < move; i++) {
+          anSay(`Keeping animation 2: reading frame ${i + 1} of ${move}…`);
+          frames.push(await dev.readExt((ABASE + n1 + i) * ABLK, AFRAME));
+          $('anprog').value = (i + 1) / move;
+        }
       }
-      if (fb.length) {
-        const d = Math.round(an[2].d);
-        await anWrite(fb, BBASE, [fb.length, 0, d & 255, d >> 8, 0, 0, 3]);
-        done.push(`boot animation ${fb.length} frames (it just played once; it plays at every plug-in unless Boot animation is Off)`);
-      }
+      const r = await anWrite(frames, first, end);
       const dl = work ? u16(work, DL_OFF) : 0;
-      anSay('Installed: ' + done.join('; ') + '.' +
-        (dl ? ` Note: Frame delay in the Screen card is ${dl} ms and overrides their own speeds; set it to 0 to use them.` : ''), 'ok');
-    } catch (e) { anSay((done.length ? 'Installed: ' + done.join('; ') + '. Then: ' : 'Not installed: ') + e.message + '.', 'bad'); }
-    anBusy = false; anDraw();
+      anSay(`Installed ${AN_NAME[s].toLowerCase()}: ` + (s === 2
+        ? `${fr.length} frames (it just played once; it plays at every plug-in unless Boot animation is Off)`
+        : `animation 1 has ${r[1]} frames, animation 2 ${r[2]} (Fn+End / Fn+Home)`) + '.'
+        + (dl && s < 2 ? ` Note: Frame delay in the Screen card is ${dl} ms and overrides their own speeds; set it to 0 to use them.` : ''), 'ok');
+    } catch (e) { anSay('Not installed: ' + e.message + '.', 'bad'); }
+    $('anprog').hidden = true; anBusy = false; anDraw();
+  }
+  // ---- memory backups: read-only (dump.h 0x11 / 0x12), USB only, our firmware only (stock has no read-back).
+  // Screen memory = what "Factory animations…" reads (backups/external_1.bin); keyboard memory = the keyboard's own
+  // 1 MB, with stock's keymaps / config and the calibration and Bluetooth address unique to it (docs/BACKUPS.md).
+  const MEM = {
+    screen: { read: 'readExt', size: 0x800000, name: 'screen memory', file: 'm87-screen-memory', key: 'screenBackup', sec: 150,
+      why: 'the maker\u2019s animations, which "Factory animations\u2026" can put back from this file' },
+    keyboard: { read: 'readInt', size: 0x100000, name: 'keyboard memory', file: 'm87-keyboard-memory', key: 'kbBackup', sec: 20,
+      why: 'the original firmware\u2019s settings, and the calibration and Bluetooth address unique to this keyboard' },
   };
+  let bkBusy = false, bkSkip = false;                    // bkSkip: "install without a backup" chosen this visit
+  bkReady = true;
+  const bkOk = () => !!(dev && info && !dev.viaBt && !dev.viaRf && typeof dev.readInt === 'function');
+  async function memBackup(kind, tell, ask = true) {    // -> true once the file is saved
+    const m = MEM[kind];
+    if (!bkOk() || bkBusy || anBusy) return false;
+    if (ask && !confirm(`Save a backup of the ${m.name} (${m.size >> 20} MB, ${mins(m.sec)})? It holds ${m.why}.\n\n`
+      + 'It only reads. Keys don\u2019t type while each part is read; keep the cable in.')) return false;
+    bkBusy = anBusy = true; anDraw();
+    const out = new Uint8Array(m.size), part = 0x10000;
+    try {
+      for (let a = 0; a < m.size; a += part) {
+        tell(`Backing up the ${m.name}\u2026 ${Math.floor(a * 100 / m.size)} %`);
+        out.set(await dev[m.read](a, part), a);
+      }
+      const file = `${m.file}-${K.fileStamp()}.bin`;
+      K.save(file, new Blob([out], { type: 'application/octet-stream' }));
+      K.store.set(m.key, new Date().toISOString().slice(0, 10));
+      tell(`Saved ${file} (${m.size >> 20} MB, every part checked). Keep it somewhere safe, outside the Downloads folder too.`, 'ok');
+      return true;
+    } catch (e) { tell(`The ${m.name} backup stopped: ${e.message}. Nothing was changed on the keyboard; try again.`, 'bad'); return false; }
+    finally { bkBusy = anBusy = false; anDraw(); }
+  }
+  const bkSay = (t, cls) => { $('bkmsg').textContent = t || ''; $('bkmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
+  $('bkkb').onclick = () => memBackup('keyboard', bkSay);
+  $('bkscr').onclick = () => memBackup('screen', bkSay);
+  $('anbk').onclick = () => memBackup('screen', anSay);
+  function bkDraw() {
+    const why = !dev ? 'Connect the keyboard first' : !bkOk() ? 'USB only: connect with the cable (switch on USB)' : '';
+    for (const [id, kind] of [['bkkb', 'keyboard'], ['bkscr', 'screen'], ['anbk', 'screen']]) {
+      const b = $(id), m = MEM[kind], last = K.store.get(m.key, '');
+      b.disabled = !bkOk() || bkBusy || anBusy;
+      b.title = why || `Save the ${m.name} to a file (${m.size >> 20} MB, ${mins(m.sec)}, read-only): ${m.why}`
+        + (last ? `. Last saved from this browser ${last}.` : '. Not saved from this browser yet.');
+    }
+  }
+  // before the first animation install: the factory animations are only recoverable from a screen backup
+  async function bkBeforeInstall() {
+    if (K.store.get('screenBackup', '') || bkSkip) return true;
+    if (confirm('This browser hasn\u2019t saved a backup of the screen memory yet. Installing replaces frames there, and the maker\u2019s '
+      + 'animations can only be put back ("Factory animations\u2026") from such a backup. (If animations were installed before, it holds what is there now.)\n\n'
+      + `OK: back it up first (8 MB, ${mins(MEM.screen.sec)}), then install.\nCancel: install without a backup.`)) return memBackup('screen', anSay, false);
+    bkSkip = true;
+    return true;
+  }
   let anFacBoot = false;                                 // which factory set the backup file is for
   // ---- what the keyboard has: counts and speeds (INFO), then every frame through the read-only dump
   const rgb565ToImage = (raw) => { const im = new ImageData(AW, AH); for (let i = 0, o = 0; i < AW * AH; i++, o += 4) {
     const v = (raw[2 * i] << 8) | raw[2 * i + 1]; im.data[o] = ((v >> 11) * 255 / 31) | 0; im.data[o + 1] = (((v >> 5) & 63) * 255 / 63) | 0;
     im.data[o + 2] = ((v & 31) * 255 / 31) | 0; im.data[o + 3] = 255; } return im; };
-  $('anload').onclick = async () => {
+  const AN_NAME = ['Animation 1', 'Animation 2', 'The boot animation'];
+  async function anLoad(s) {                             // one slot: what the keyboard has there now
     if (!anOk() || anBusy) return;
     let inf;
     try { inf = await dev.cmd(0x39); } catch (e) { anSay('The keyboard didn\u2019t answer: ' + e.message, 'bad'); return; }
-    const parts = [[0, ABASE, inf[1], u16(inf, 3)], [1, ABASE + inf[1], inf[2], u16(inf, 5)], [2, BBASE, inf[7], u16(inf, 8)]].filter((x) => x[2]);
-    const total = parts.reduce((t, x) => t + x[2], 0);
-    if (!confirm(`Read the ${total} frames from the keyboard into the three slots (about ${Math.max(1, Math.round(total * 1.3 / 60))} min; keys don't type while a frame is read)? What the slots have now is replaced.`)) return;
+    const [first, n, d] = [[ABASE, inf[1], u16(inf, 3)], [ABASE + inf[1], inf[2], u16(inf, 5)], [BBASE, inf[7], u16(inf, 8)]][s];
+    if (!n) { anSay(`${AN_NAME[s]} on the keyboard is empty.`, 'warn'); return; }
+    if (an[s].src && !confirm(`Read ${AN_NAME[s].toLowerCase()} from the keyboard (${n} frames, about ${Math.max(1, Math.round(n * 1.3))} s; `
+      + `keys don't type while a frame is read)? What this slot has now (${an[s].name}) is replaced.`)) return;
     anBusy = true; anDraw(); $('anprog').hidden = false; $('anprog').value = 0;
-    let done = 0;
     try {
-      for (const [s, first, n, d] of parts) {
-        const frames = [], raw = new Map();
-        for (let i = 0; i < n; i++) {
-          anSay(`Reading ${s === 2 ? 'the boot animation' : 'animation ' + (s + 1)}: frame ${i + 1} of ${n}…`);
-          const r = await dev.readExt((first + i) * ABLK, AFRAME);
-          const bmp = await createImageBitmap(rgb565ToImage(r));
-          raw.set(bmp, r); frames.push(bmp);
-          $('anprog').value = ++done / total;
-        }
-        an[s].src = { frames, start: frames.map((_, i) => i * d), total: n * d, exact: true, raw };
-        an[s].name = 'on the keyboard'; an[s].n = n; an[s].d = d; an[s].key = ''; an[s].end = n; anRestart(s);
+      const frames = [], raw = new Map();
+      for (let i = 0; i < n; i++) {
+        anSay(`Reading ${AN_NAME[s].toLowerCase()}: frame ${i + 1} of ${n}…`);
+        const r = await dev.readExt((first + i) * ABLK, AFRAME);
+        const bmp = await createImageBitmap(rgb565ToImage(r));
+        raw.set(bmp, r); frames.push(bmp);
+        $('anprog').value = (i + 1) / n;
       }
-      for (let s = 0; s < 3; s++) if (!parts.some((x) => x[0] === s)) { an[s].src = null; an[s].n = 0; an[s].key = ''; }
-      anSay('Loaded what the keyboard has. Change any slot and Install, or keep them as they are.', 'ok');
+      an[s].src = { frames, start: frames.map((_, i) => i * d), total: n * d, exact: true, raw };
+      an[s].name = 'on the keyboard'; an[s].n = n; an[s].d = d; an[s].key = ''; an[s].end = n; anRestart(s);
+      anSay(`${AN_NAME[s]}: loaded from the keyboard, ${n} frames at ${d} ms.`, 'ok');
     } catch (e) { anSay('Not loaded: ' + e.message + '.', 'bad'); }
     $('anprog').hidden = true; anBusy = false; anDraw();
-  };
+  }
   $('anfac').onclick = () => { if (anOk() && !anBusy) { anFacBoot = false; $('anbak').value = ''; $('anbak').click(); } };
   $('anfacb').onclick = () => { if (anOk() && !anBusy) { anFacBoot = true; $('anbak').value = ''; $('anbak').click(); } };
   $('anbak').onchange = async () => {
