@@ -1803,6 +1803,7 @@ const known = (c) => c === 0 || (c >= 0x04 && c <= 0xA4) || (c >= 0xA8 && c <= 0
 c === 0x5F10 || c === 0x5101 || (c >= 0x7820 && c <= 0x782A) || c === 0x7C00 || (c >= 0x7F00 && c <= 0x7F0D);
 const name = (c) => HID[c] || (c >= 0x04 && c <= 0xA4 ? 'Key 0x' + c.toString(16).toUpperCase() : '0x' + c.toString(16).toUpperCase());
 const short = (c) => SHORT[c] || (HID[c] && HID[c].length <= 4 ? HID[c] : (HID[c] || '?').replace(/^(Keypad|International|Language) /, (m, a) => a[0] + a[1]).slice(0, 7));
+const REPO = 'https://github.com/ScaleDIN/m87-firmware', REPO_RAW = 'https://raw.githubusercontent.com/ScaleDIN/m87-firmware/main/';
 const rgbLive = () => !!(info && info.proto >= 5);                                     // v0.8: RGB keys work
 const inactive = (c) => (c >= 0x7820 && c <= 0x782A && !rgbLive()) || ((c === 0x7F05 || c === 0x7F06) && !(info && info.proto >= 7))
 || ((c === 0x7F01 || c === 0x7F02 || c === 0x7F03 || c === 0x7F09) && !(info && info.proto >= 13))   // v0.10: Bluetooth, Mac
@@ -2497,6 +2498,7 @@ Rules:
 - The screen is tiny: bold shapes, lines at least 2 px, text at least 14 px, strong contrast; avoid fine detail and very subtle colour steps.
 Example of the format:
 ${AN_EXAMPLE}
+Everything you need is above. If you can open web pages: the keyboard and this settings page are described at ${REPO} (webui/README.md, "Animations").
 What I want: ${want || '(describe it here)'}`;
 }
 $('anwant').value = K.store.get('animWant', '');
@@ -3264,6 +3266,7 @@ for (let l = 0; l < 8; l++) b.set(w.subarray(16 + l * 25, 16 + l * 25 + 25), 16 
 return b;
 }
 const SCENE_LIBRARY = [{"format":"m87-scene","version":1,"name":"Aurora","layers":[{"area":"keys","effect":"wave","colour":"#19ff84","speed":1,"colour_range":34.9},{"area":"keys","effect":"stars","colour":"#91c7ff","speed":2,"colour_range":14.9,"fade":1.398,"see_through":true},{"area":"left","effect":"breathe","colour":"#bb23ff","speed":1},{"area":"right","effect":"breathe","colour":"#bb23ff","speed":1,"phase":0.5},{"area":"strip","effect":"wave","colour":"#19ff84","speed":1,"colour_range":34.9}]},{"format":"m87-scene","version":1,"name":"Deep Ocean","layers":[{"area":"keys","effect":"spiral","colour":"#005dff","speed":1,"colour_range":27.84},{"area":"keys","effect":"ripple","colour":"hsv(125, 70)","distance":14,"fade":0.894,"see_through":true},{"area":"edges","keys":["strip1","strip2","strip3","strip4","strip5"],"effect":"chase","colour":"#37dfff","speed":2,"path":"ring"}]},{"format":"m87-scene","version":1,"name":"Heatmap WPM","layers":[{"area":"keys","effect":"heatmap","colour":"#ff0000","speed":2,"background":"#0003ff","background_brightness":40},{"area":"left","effect":"wpm","colour":"#01ff00","colour_range":33.33,"background":"#0003ff","background_brightness":20,"max_wpm":100,"reverse":true},{"area":"right","effect":"wpm","colour":"#01ff00","colour_range":33.33,"background":"#0003ff","background_brightness":20,"max_wpm":100,"reverse":true},{"area":"strip","effect":"wpm","fill":"glow","colour":"#ff0000","background":"#0003ff","background_brightness":30.2,"max_wpm":100}]},{"format":"m87-scene","version":1,"name":"Heatmap","layers":[{"area":"keys","effect":"heatmap","colour":"#ff0000","speed":2,"background":"#0003ff","background_brightness":40},{"area":"edges","keys":["strip1","strip2","strip3","strip4","strip5"],"effect":"solid","colour":"#0003ff","brightness":29.8}]},{"format":"m87-scene","version":1,"name":"Knight Rider","layers":[{"area":"keys","effect":"solid","colour":"#ff0000","brightness":25.1},{"area":"row0","effect":"scanner","colour":"#ff0000","background":"#ff0000","background_brightness":25.1,"fade":0.45,"direction":"across"},{"area":"row5","effect":"scanner","colour":"#ff0000","background":"#ff0000","background_brightness":25.1,"fade":0.45,"direction":"across","phase":0.5},{"area":"left","effect":"scanner","colour":"#ff0000","fade":0.354,"direction":"down"},{"area":"right","effect":"scanner","colour":"#ff0000","fade":0.354,"direction":"down","phase":0.5},{"area":"strip","effect":"scanner","colour":"#ff0000","speed":4,"fade":0.294,"direction":"across"},{"area":"keys","effect":"reactive","colour":"#ff3000","fade":0.606,"see_through":true}]},{"format":"m87-scene","version":1,"name":"Synthwave","layers":[{"area":"keys","effect":"solid","colour":"#9200ff","brightness":45.1},{"area":"row0","keys":["`","1","2","3","4","5","6","7","8","9","0","-","=","Backspace"],"effect":"wave","colour":"#ff008f","speed":2,"colour_range":21.96},{"area":"arrows","effect":"breathe","colour":"#ff007d","speed":4},{"keys":["Esc"],"effect":"solid","colour":"#00ffff"},{"area":"keys","effect":"reactive","colour":"#ff379a","fade":0.798,"see_through":true},{"area":"left","effect":"breathe","colour":"#00ffff","speed":2},{"area":"right","effect":"breathe","colour":"#00ffff","speed":2,"phase":0.5},{"area":"strip","effect":"chase","colour":"#ff6c00"}]}];
+const SCENE_FILES = ["aurora.m87scene.json", "deep-ocean.m87scene.json", "heatmap-wpm.m87scene.json", "heatmap.m87scene.json", "knight-rider.m87scene.json", "synthwave.m87scene.json"];               // the same scenes' file names in scenes/
 const SCENE_EXAMPLE = { name: 'Example', layers: [
 { area: 'typing', effect: 'ripple', colour: '#40a0ff', background: '#000814', background_brightness: 15, distance: 15, fade: 0.8 },
 { keys: ['Esc'], effect: 'solid', colour: 'red' },
@@ -3292,6 +3295,9 @@ A layer:
 - exact colours: "hsv(h, s)" with hue and saturation 0-255
 Key names: ${keyNames}.
 Example: ${JSON.stringify(SCENE_EXAMPLE)}
+Everything you need is above. If you can open web pages, these have more detail and finished scenes in exactly this format (their "format" and "version" lines aren't needed in your reply):
+- the whole format, with notes on each effect: ${REPO_RAW}docs/SCENES.md
+${SCENE_FILES.map((f) => '- ' + REPO_RAW + 'scenes/' + f).join('\n')}
 What I want:
 ${want || '(describe the lighting here)'}`;
 }

@@ -45,6 +45,9 @@ def render():
     marker = "/*SCENES*/[]"
     assert html.count(marker) == 1
     html = html.replace(marker, json.dumps(scenes, separators=(",", ":")).replace("</", "<\\/"))
+    marker = "/*SCENEFILES*/[]"                   # their file names, for the AI prompt's links to the public repository
+    assert html.count(marker) == 1
+    html = html.replace(marker, json.dumps([os.path.basename(f) for f in files]))
     import base64
     marker = "/*FONTPACK*/''"                     # the font pack, installed from the Screen card (font_pack.h)
     assert html.count(marker) == 1

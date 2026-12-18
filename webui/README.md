@@ -67,7 +67,8 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   breathe or chase, with their own brightness, speed and direction. **Presets**: 8 kept on the keyboard (Fn+PgUp /
   PgDn). **Custom** plays one of 4 scenes: layers of effects on chosen keys and areas, written as JSON
   ([../docs/SCENES.md](../docs/SCENES.md)), started from any built-in effect, from **Ready-made…** (the repository's
-  `scenes/` folder, built in) or described in your own words ("What do you want?" + **Copy AI prompt**). **At
+  `scenes/` folder, built in) or described in your own words ("What do you want?" + **Copy AI prompt**; the prompt holds the whole format and also links
+  `docs/SCENES.md` and every ready-made scene on GitHub, for an AI that can open web pages). **At
   start-up**: lighting played once at power-on, with **Preview**. Every change shows on the keyboard at once; Save
   keeps it, Cancel puts back what it showed before.
 - **Key test**: how many keys the keyboard reads as held right now, the most at once since Reset (and which), and how

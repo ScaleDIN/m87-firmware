@@ -43,6 +43,8 @@
     c === 0x5F10 || c === 0x5101 || (c >= 0x7820 && c <= 0x782A) || c === 0x7C00 || (c >= 0x7F00 && c <= 0x7F0D);
   const name = (c) => HID[c] || (c >= 0x04 && c <= 0xA4 ? 'Key 0x' + c.toString(16).toUpperCase() : '0x' + c.toString(16).toUpperCase());
   const short = (c) => SHORT[c] || (HID[c] && HID[c].length <= 4 ? HID[c] : (HID[c] || '?').replace(/^(Keypad|International|Language) /, (m, a) => a[0] + a[1]).slice(0, 7));
+  // the public repository, for the AI prompts' links (raw files: plain text an AI can read)
+  const REPO = 'https://github.com/ScaleDIN/m87-firmware', REPO_RAW = 'https://raw.githubusercontent.com/ScaleDIN/m87-firmware/main/';
   const rgbLive = () => !!(info && info.proto >= 5);                                     // v0.8: RGB keys work
   const inactive = (c) => (c >= 0x7820 && c <= 0x782A && !rgbLive()) || ((c === 0x7F05 || c === 0x7F06) && !(info && info.proto >= 7))
     || ((c === 0x7F01 || c === 0x7F02 || c === 0x7F03 || c === 0x7F09) && !(info && info.proto >= 13))   // v0.10: Bluetooth, Mac
@@ -795,6 +797,7 @@ Rules:
 - The screen is tiny: bold shapes, lines at least 2 px, text at least 14 px, strong contrast; avoid fine detail and very subtle colour steps.
 Example of the format:
 ${AN_EXAMPLE}
+Everything you need is above. If you can open web pages: the keyboard and this settings page are described at ${REPO} (webui/README.md, "Animations").
 What I want: ${want || '(describe it here)'}`;
   }
   $('anwant').value = K.store.get('animWant', '');
@@ -1605,6 +1608,7 @@ What I want: ${want || '(describe it here)'}`;
   }
   // ready-made scenes: every scenes/*.m87scene.json of the repo, put in by webui/build.py (sorted by file name)
   const SCENE_LIBRARY = /*SCENES*/[];
+  const SCENE_FILES = /*SCENEFILES*/[];               // the same scenes' file names in scenes/
   const SCENE_EXAMPLE = { name: 'Example', layers: [
     { area: 'typing', effect: 'ripple', colour: '#40a0ff', background: '#000814', background_brightness: 15, distance: 15, fade: 0.8 },
     { keys: ['Esc'], effect: 'solid', colour: 'red' },
@@ -1634,6 +1638,10 @@ A layer:
 - exact colours: "hsv(h, s)" with hue and saturation 0-255
 Key names: ${keyNames}.
 Example: ${JSON.stringify(SCENE_EXAMPLE)}
+
+Everything you need is above. If you can open web pages, these have more detail and finished scenes in exactly this format (their "format" and "version" lines aren't needed in your reply):
+- the whole format, with notes on each effect: ${REPO_RAW}docs/SCENES.md
+${SCENE_FILES.map((f) => '- ' + REPO_RAW + 'scenes/' + f).join('\n')}
 
 What I want:
 ${want || '(describe the lighting here)'}`;
