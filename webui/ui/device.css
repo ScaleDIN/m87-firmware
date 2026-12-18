@@ -169,4 +169,9 @@
 .anrow label>input[type=number],.anrow .nu{width:7.5em;box-sizing:border-box;height:28px}
 .anrow .nu{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding-right:6px}
 .anrow .nu input{border:0;background:transparent;width:100%;min-width:0;max-width:none;height:100%}
+.anrow label.anend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;white-space:normal}
+.anrow label.anend input[type=range]{width:100%;max-width:none;margin:0}
+.anrow label.anend small{grid-column:2;text-align:right}
+.anplay{gap:6px;margin:-2px 0 4px}.anplay button{padding:2px 10px}.anplay small{white-space:nowrap}
+#ankind{margin-right:6px}
 button.o{background:transparent;color:var(--fg);border:1px solid var(--line)}   /* harmless secondary (red .d = it removes something) */

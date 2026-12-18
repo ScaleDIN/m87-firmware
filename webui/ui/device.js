@@ -201,7 +201,8 @@
       this.def[P_OFF] = 1; this.def.set(M87S.defaults(), 512); this.def.set(RGB_DEF, RGB_OFF); this.def.set(R2_DEF, R2);
       this.live = this.def.slice(); this.stage = this.def.slice(); this.seq = 0; this.src = 0; this.unsaved = 0;
       this.down = new Set(); this.clock = null;
-      this.crc = /[?&]stock\b/.test(location.search) ? M87OTA.STOCK_CRC : 0x5EED0004; this.d = demoOtaHid(this); }
+      this.crc = /[?&]stock\b/.test(location.search) ? M87OTA.STOCK_CRC   // ?demo&old: the release before this page's
+        : /[?&]old\b/.test(location.search) && FWOLD.length ? FWOLD[FWOLD.length - 1].crc : 0x5EED0004; this.d = demoOtaHid(this); }
     get product() { return this.crc === M87OTA.STOCK_CRC ? 'M87 (demo, original firmware)' : 'M87 safe shell keyboard (demo)'; }
     async cmd(c, p = []) {
       await new Promise((r) => setTimeout(r, c === 0x23 || c === 0x24 ? 120 : 8));
@@ -543,6 +544,7 @@
   // ble_commands), and the page doesn't offer it. Afterwards: the new image's CRC must answer, then the font pack.
   const FW_B64 = /*FIRMWARE*/'';
   const FW = /*FWINFO*/{};
+  const FWOLD = /*FWOLD*/[];                             // earlier releases {v, crc}, oldest first (firmware/README.md)
   let fwBin = null, fwStock = null, fwRun = false, fwPending = null;   // fwStock: a keyboard on the original firmware
   const FW_BIN = () => { if (!fwBin) fwBin = Uint8Array.from(atob(FW_B64), (c) => c.charCodeAt(0)); return fwBin; };
   const FW_CRC = () => (FW_B64 ? M87OTA.imageCrc(FW_BIN()) : null);
@@ -550,9 +552,19 @@
   const fwSay = (t, cls) => { const m = $('fwmsg'); m.textContent = t || ''; m.className = 'msg' + (cls ? ' ' + cls : ''); };
   const fwUsb = (d) => !!d && !d.viaBt && !d.viaRf && !!d.product;   // Bluetooth: Chrome gets no product name
   function fwTarget() { return fwStock || (dev && dev.d && fwUsb(dev) ? dev : null); }
+  const fwLaterKey = () => hex8(ver) + '>' + FW.crc;      // "Not now" holds until the keyboard or the page changes
   function drawFw() {
     const t = fwTarget(), same = !fwStock && ver != null && ver === FW_CRC();
-    $('fwcard').hidden = !(fwRun || fwStock);
+    const differs = !fwStock && !!dev && ver != null && !!FW_B64 && ver !== FW_CRC();
+    const old = differs ? FWOLD.find((o) => o.crc === ver) : null;   // a known earlier release: offer the update
+    let later = false; try { later = !!old && localStorage.getItem('m87.fwLater') === fwLaterKey(); } catch (e) { /* no storage */ }
+    const notice = !!old && !later && !fwRun;
+    $('fwcard').hidden = !(fwRun || fwStock || notice || $('fwmsg').textContent);   // a result message stays in sight
+    $('fwlater').hidden = !notice;
+    $('fwh').textContent = notice ? `Firmware ${FW.version} is available` : 'Install the M87 firmware';
+    if (notice) $('fwlead').textContent = `Your keyboard runs v${old.v}. This page has v${FW.version} (${FW.date}): ${String(FW.notes || '').split('. ')[0].replace(/\.?$/, '.')}`
+      + (fwUsb(dev) ? '' : ' Plug in the USB cable (switch on USB) and connect again to install it.');
+    else if (!fwStock) $('fwlead').textContent = '';
     $('fwinst').disabled = $('fwinst2').disabled = !t || busy || fwRun || !FW_B64;
     $('fwinst').textContent = `Install firmware ${FW.version || ''}`;
     $('fwinst2').textContent = same ? 'Install it again' : "Install this page's firmware";
@@ -560,7 +572,8 @@
       + 'USB, Bluetooth and the 2.4 GHz dongle as before, plus a keymap editor, a status screen you lay out yourself, your own animations, '
       + 'lighting scenes and VIA. One click, about a minute, then the screen fonts go in by themselves.';
     const rows = [['This page has', FW.version ? `v${FW.version} (${FW.date}), CRC ${FW.crc}, ${Math.round(FW.size / 1024)} KB` : '—'],
-      ['Keyboard runs', fwStock ? 'the original firmware v1.0.0.7' : ver == null ? '—' : same ? 'this same firmware' : 'another build, CRC ' + hex8(ver)]];
+      ['Keyboard runs', fwStock ? 'the original firmware v1.0.0.7' : ver == null ? '—' : same ? 'this same firmware'
+        : old ? `v${old.v} (older), CRC ${hex8(ver)}` : 'a build this page doesn\u2019t know, CRC ' + hex8(ver)]];
     if (dev && !fwUsb(dev)) rows.push(['', 'Firmware goes in over the USB cable only (switch on USB).']);
     $('fwtab').tBodies[0].innerHTML = rows.map(([a, b]) => `<tr><th>${K.esc(a)}</th><td>${K.esc(b)}</td></tr>`).join('');
   }
@@ -622,6 +635,7 @@
     $('fwcard').hidden = false;
   }
   $('fwinst').onclick = $('fwinst2').onclick = fwInstall;
+  $('fwlater').onclick = () => { try { localStorage.setItem('m87.fwLater', fwLaterKey()); } catch (e) { /* no storage */ } drawFw(); };
 
   // ------------------------------------------------------------------ Animations card (settings protocol 11: 0x32-0x37)
   // Stock's own format on the screen's flash: one raw 240x135 RGB565 (big-endian) frame per 64 KB block, animation 1
@@ -629,8 +643,14 @@
   // with the browser's ImageDecoder, thinned out evenly to the frames given, scaled (fill / fit) and dithered to 16 bits.
   const AW = 240, AH = 135, AFRAME = AW * AH * 2, AMAX = 69, ABLK = 0x10000, ABASE = 0x3B, BMAX = 50, BBASE = 0x09;
   const ALIM = [AMAX, AMAX, BMAX];                       // slot 2 = the boot animation (blocks 0x09-0x3A, 50 frames)
-  const anOk = () => !!(dev && info && info.proto >= 11 && info.mode && !dev.viaRf);   // not through the dongle: far too slow
-  const an = [0, 1, 2].map(() => ({ src: null, n: 0, d: 100, fit: 'fill', name: '', cache: null, key: '' }));
+  // USB cable only: a frame is ~1,160 reports, one per connection interval over Bluetooth (tens of minutes a set)
+  // and far slower through the dongle
+  const anOk = () => !!(dev && info && info.proto >= 11 && info.mode && !dev.viaRf && !dev.viaBt);
+  // end: source frames kept (the "Ends at" slider), so a GIF that loops back to its start can be cut short
+  const an = [0, 1, 2].map(() => ({ src: null, n: 0, d: 100, fit: 'fill', name: '', cache: null, key: '', end: 0 }));
+  const anPos = [0, 0, 0], anPaused = [false, false, false];   // preview: ms into each slot, paused
+  const anRestart = (s) => { anPos[s] = 0; anPaused[s] = false; };
+  const anLen = (a) => (a.end >= a.src.frames.length ? a.src.total : a.src.start[a.end]);   // ms of the source used
   let anBusy = false, anTick = 0;
   const anSay = (t, cls) => { $('anmsg').textContent = t || ''; $('anmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -663,7 +683,7 @@
   const anCx = anCv.getContext('2d', { willReadFrequently: true });
   // frame i of slot s: { img: ImageData as the screen shows it, raw: 64800 bytes RGB565 BE }
   function anFrame(s, i) {
-    const a = an[s], bmp = anAt(a.src, i * a.src.total / a.n);
+    const a = an[s], bmp = anAt(a.src, i * anLen(a) / a.n);
     if (a.src.exact) {                                   // read from the keyboard: already the screen's own pixels
       anCx.drawImage(bmp, 0, 0);
       const img = anCx.getImageData(0, 0, AW, AH), raw = a.src.raw.get(bmp);
@@ -686,17 +706,23 @@
     return { img, raw };
   }
   function anFrames(s) {                                 // all frames of slot s, made once per setting
-    const a = an[s], key = a.src ? `${a.n}/${a.fit}` : '';
+    const a = an[s], key = a.src ? `${a.n}/${a.fit}/${a.end}` : '';
     if (a.key !== key) { a.cache = a.src ? Array.from({ length: a.n }, (_, i) => anFrame(s, i)) : null; a.key = key; }
     return a.cache;
   }
   const anUsed = (s) => (an[s].src ? an[s].n : 0);
-  const anSpeed = (a) => clampN(Math.round(a.src.total / a.n / 10) * 10, 10, 2000);   // keeps the original length
+  const anSpeed = (a) => clampN(Math.round(anLen(a) / a.n / 10) * 10, 10, 2000);   // keeps the original length
   function anSet(s, src, name) {                        // a new source: as many frames as fit, keeping its speed
-    const a = an[s], o = s === 2 ? -1 : 1 - s;
+    const a = an[s];
     a.src = src; a.name = name; a.key = '';
-    if (!src) { a.n = 0; anDraw(); return; }
-    const want = src.frames.length, other = o < 0 ? 0 : anUsed(o), lim = ALIM[s];
+    if (!src) { a.n = 0; a.end = 0; anDraw(); return; }
+    a.end = src.frames.length;
+    anRestart(s);
+    anFit(s, src.frames.length);
+  }
+  function anFit(s, want) {                              // frame count for `want` source frames, then the speed
+    const a = an[s], o = s === 2 ? -1 : 1 - s;
+    const other = o < 0 ? 0 : anUsed(o), lim = ALIM[s];
     a.n = want + other <= lim ? want : Math.min(want, lim, Math.max(lim - other, Math.ceil(lim / 2)));   /* at least half */
     a.d = anSpeed(a);
     if (o >= 0 && other + a.n > AMAX) { an[o].n = AMAX - a.n; an[o].d = anSpeed(an[o]); an[o].key = ''; }
@@ -711,32 +737,53 @@
       $('an' + s + 'src').textContent = a.src ? `${a.name}: ${a.src.frames.length} frame${a.src.frames.length > 1 ? 's' : ''}, ${(a.src.total / 1000).toFixed(1)} s` : 'empty';
       el.querySelector('[data-a=n]').value = a.src ? a.n : '';
       el.querySelector('[data-a=d]').value = a.src ? a.d : '';
-      el.querySelectorAll('input, button').forEach((b) => { b.disabled = anBusy || (!a.src && b.dataset.a !== 'file'); });
+      const er = el.querySelector('[data-a=end]'), sn = a.src ? a.src.frames.length : 1;
+      er.max = sn; er.value = a.src ? a.end : 1;
+      el.querySelector('[data-a=endv]').textContent = !a.src ? '' : a.end >= sn ? 'the whole GIF'
+        : `frame ${a.end} of ${sn} (${(anLen(a) / 1000).toFixed(1)} of ${(a.src.total / 1000).toFixed(1)} s)`;
+      el.querySelectorAll('input, button').forEach((b) => { b.disabled = anBusy || (!a.src && b.dataset.a !== 'file')
+        || (b.dataset.a === 'end' && a.src && a.src.frames.length < 2); });
       el.querySelectorAll('[data-a=fit] button').forEach((b) => b.classList.toggle('on', b.dataset.v === a.fit));
       if (!a.src) { const c = $('an' + s + 'cv').getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, AW, AH); }
     }
     const any = !!(an[0].src || an[1].src || an[2].src);
     $('aninst').disabled = anBusy || !anOk() || !any || total > AMAX;
     $('anfac').disabled = $('anfacb').disabled = anBusy || !anOk();
-    // reading frames back uses the flash dump, which the keyboard refuses over Bluetooth (USB only)
-    const bt = !!(dev && dev.viaBt);
-    $('anload').disabled = anBusy || !anOk() || bt;
-    $('anload').title = bt ? 'USB only: connect with the cable (switch on USB) to read the animations back'
+    const usbOnly = !!(dev && (dev.viaBt || dev.viaRf));
+    $('anload').disabled = anBusy || !anOk();
+    $('anload').title = usbOnly ? 'USB only: connect with the cable (switch on USB) to read the animations back'
       : 'Show what the keyboard has now in the three slots (reads every frame back; about 1.3 s each)';
+    for (const id of ['aninst', 'anfac', 'anfacb']) { const b = $(id); if (b.dataset.tip == null) b.dataset.tip = b.title;
+      b.title = usbOnly ? 'USB only: connect with the cable (switch on USB) to install animations' : b.dataset.tip; }
     for (const id of ['anrun0', 'anrun1', 'anrun2', 'anai', 'anex']) $(id).disabled = anBusy;
-    if (!anBusy && !$('anmsg').textContent) {
-      if (dev && info && info.proto < 11) anSay('Installing needs firmware with animation support (settings protocol 11); the previews work anyway.', 'warn');
-      else if (!dev) anSay('Previews work without the keyboard; connect it to install.');
-      else if (dev.viaRf) anSay('Installing needs the cable or Bluetooth: through the 2.4 GHz dongle it would take hours.', 'warn');
+    const cur = $('anmsg').textContent;
+    if (!anBusy && (!cur || cur === anHint[0])) {         // the page's own hint follows the connection; other messages stay
+      const h = dev && info && info.proto < 11 ? ['Installing needs firmware with animation support (settings protocol 11); the previews work anyway.', 'warn']
+        : !dev ? ['Previews work without the keyboard; connect it to install.', '']
+        : dev.viaBt || dev.viaRf ? ['Installing animations needs the USB cable (switch on USB): over '
+          + (dev.viaBt ? 'Bluetooth it takes tens of minutes' : 'the 2.4 GHz dongle it would take hours') + '. The previews work anyway.', 'warn']
+        : ['', ''];
+      if (h[0] !== cur) anSay(h[0], h[1]);
+      anHint = h;
     }
   }
-  setInterval(() => {                                   // previews, each at its own frame time
+  var anHint = ['', ''];                                 // var: draw() may run before this line
+  // previews, each at its own frame time. Animations 1 and 2 loop as on the screen; the boot animation plays once
+  // and stays on its last frame, as the keyboard shows it before the status page. Play / Pause / Restart per slot.
+  setInterval(() => {
     if (document.hidden) return;
     anTick += 40;
     for (const s of [0, 1, 2]) {
-      const a = an[s];
-      if (!a.src) continue;
-      const fr = anFrames(s), i = Math.floor(anTick / a.d) % fr.length;
+      const a = an[s], el = $('an' + s);
+      const pb = el.querySelector('[data-a=play]'), pos = el.querySelector('[data-a=pos]');
+      if (!a.src) { pb.textContent = 'Pause'; pos.textContent = ''; continue; }
+      const fr = anFrames(s), n = fr.length;
+      if (!anPaused[s]) anPos[s] += 40;
+      let i = Math.floor(anPos[s] / a.d);
+      if (s === 2 && i >= n) { i = n - 1; anPaused[s] = true; anPos[s] = (n - 1) * a.d; }   // once: hold the last frame
+      else i %= n;
+      pb.textContent = anPaused[s] ? 'Play' : 'Pause';
+      pos.textContent = `frame ${i + 1} of ${n}` + (s === 2 && anPaused[s] && i === n - 1 ? ' (end)' : '');
       if (a.shown !== `${a.key}#${i}`) { a.shown = `${a.key}#${i}`; $('an' + s + 'cv').getContext('2d').putImageData(fr[i].img, 0, 0); }
     }
   }, 40);
@@ -749,10 +796,26 @@
     el.querySelector('[data-a=fit]').onclick = (e) => { const b = e.target.closest('button'); if (b) { an[s].fit = b.dataset.v; anDraw(); } };
     el.querySelector('[data-a=n]').addEventListener('change', (e) => {
       const a = an[s]; if (!a.src) return;
-      a.n = clampN(Math.round(+e.target.value) || 1, 1, s === 2 ? Math.min(BMAX, a.src.frames.length) : AMAX - anUsed(1 - s));
-      a.d = anSpeed(a); anDraw();
+      a.n = clampN(Math.round(+e.target.value) || 1, 1, s === 2 ? Math.min(BMAX, a.end) : AMAX - anUsed(1 - s));
+      a.d = anSpeed(a); anRestart(s); anDraw();
     });
-    el.querySelector('[data-a=d]').addEventListener('change', (e) => { const a = an[s]; if (a.src) { a.d = clampN(Math.round(+e.target.value) || 100, 10, 2000); anDraw(); } });
+    const endIn = el.querySelector('[data-a=end]');
+    endIn.addEventListener('input', () => {             // live: the preview stops on the new last frame
+      const a = an[s]; if (!a.src) return;
+      a.end = clampN(Math.round(+endIn.value) || 1, 1, a.src.frames.length);
+      if (a.n > a.end) a.n = a.end;                      // never more frames than are left
+      a.d = anSpeed(a); anPaused[s] = true; anPos[s] = (a.n - 1) * a.d; anDraw();
+    });
+    el.querySelector('[data-a=play]').onclick = () => {
+      const a = an[s]; if (!a.src) return;
+      if (anPaused[s] && s === 2 && anPos[s] >= (a.n - 1) * a.d) anRestart(s);   // at the end: play it again
+      else anPaused[s] = !anPaused[s];
+    };
+    el.querySelector('[data-a=restart]').onclick = () => anRestart(s);
+    $('an' + s + 'cv').onclick = () => el.querySelector('[data-a=play]').click();
+    endIn.addEventListener('change', () => { const a = an[s]; if (a.src) anSay(`${['Animation 1', 'Animation 2', 'Boot animation'][s]}: `
+      + `${a.end >= a.src.frames.length ? 'the whole GIF' : 'ends at frame ' + a.end + ' of ' + a.src.frames.length}, ${a.n} frames at ${a.d} ms.`, 'ok'); });
+    el.querySelector('[data-a=d]').addEventListener('change', (e) => { const a = an[s]; if (a.src) { a.d = clampN(Math.round(+e.target.value) || 100, 10, 2000); anRestart(s); anDraw(); } });
     el.addEventListener('dragover', (e) => { e.preventDefault(); });
     el.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) anOpen(s, f); });
   }
@@ -781,17 +844,27 @@ function draw(ctx, f, n, t) {
   ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 12; ctx.fillStyle = '#ffffff'; ctx.fillText('MASH', 0, 0);
   ctx.restore();
 }`;
-  function anPrompt(want) {
-    return `You write short looping animations for a small colour screen on a keyboard: 240 x 135 pixels, about 3 cm wide, 16-bit colour (65,536 colours).
+  // once: the boot animation, played one time at plug-in. A looping GIF or loop-style code there ends on a picture
+  // like its first one (the logo shrinks back), so the prompt asks for a build-up that ends on its final picture.
+  function anPrompt(want, once) {
+    const C = '  //';     // the page build drops lines starting with "//" (tools/embed_ui.py), also inside this text
+    return (once
+      ? `You write a short start-up animation for a small colour screen on a keyboard: 240 x 135 pixels, about 3 cm wide, 16-bit colour (65,536 colours). It plays ONCE when the keyboard is plugged in, then the screen switches to a status page.`
+      : `You write short looping animations for a small colour screen on a keyboard: 240 x 135 pixels, about 3 cm wide, 16-bit colour (65,536 colours).`) + `
 Reply with ONLY JavaScript (no explanation, no markdown fences) in exactly this form:
-const FRAMES = 40;      // number of frames, 1-69 (the keyboard holds 69 frames for its two animations together; 20-40 is typical)
+const FRAMES = 40;      // number of frames, ${once ? '1-50 (the boot animation has 50 frames of its own; 25-45 is typical)' : '1-69 (the keyboard holds 69 frames for its two animations together; 20-40 is typical)'}
 const FRAME_MS = 80;    // time per frame in ms, 50-2000 (the screen manages about 20 frames a second at most)
+const LOOP = ${once ? 'false' : 'true'};${once ? '      // plays once: t runs from 0 to exactly 1 (the last frame)' : '       // loops: t runs from 0 up to just under 1'}
 function draw(ctx, f, n, t) {
-  // ctx: the CanvasRenderingContext2D of a 240 x 135 canvas, cleared to black before every frame
-  // f: frame number 0 .. n-1, n = FRAMES, t = f / n (0 up to just under 1)
+${C}  ctx: the CanvasRenderingContext2D of a 240 x 135 canvas, cleared to black before every frame
+${C}  f: frame number 0 .. n-1, n = FRAMES, ${once ? 't = f / (n - 1): 0 on the first frame, exactly 1 on the last' : 't = f / n (0 up to just under 1)'}
 }
 Rules:
-- Every frame is drawn from f / t alone, and frame n would equal frame 0, so the loop is seamless (use whole turns of sin / cos over t, or positions that wrap).
+${once
+  ? `- It plays once and must NOT loop: build up (things fly in, draw themselves, fade or zoom in) to one final picture, and end on that final picture at t = 1. Never return to the starting picture, never shrink or undo the finished picture at the end (e.g. a logo must not fold back into its first shape).
+- Let the build-up finish by about t = 0.8 and hold the finished picture still for the remaining frames, so it is clearly the end.
+- Every frame is drawn from f / t alone (no state kept between frames); ease in and out (e.g. 1 - (1 - x) ** 3) rather than move at a constant speed.`
+  : `- Every frame is drawn from f / t alone, and frame n would equal frame 0, so the loop is seamless (use whole turns of sin / cos over t, or positions that wrap).`}
 - Standard Canvas 2D only: paths, rectangles, arcs, gradients, shadows, text (e.g. 'bold 40px sans-serif'). No images, no fetch, no DOM, no Date, no timers.
 - If you need randomness, write a small seeded random function (same result every time); don't use Math.random.
 - The screen is tiny: bold shapes, lines at least 2 px, text at least 14 px, strong contrast; avoid fine detail and very subtle colour steps.
@@ -805,8 +878,12 @@ What I want: ${want || '(describe it here)'}`;
   $('ancode').value = K.store.get('animCode', '');
   $('ancode').addEventListener('input', () => K.store.set('animCode', $('ancode').value));
   $('anex').onclick = () => { $('ancode').value = AN_EXAMPLE; K.store.set('animCode', AN_EXAMPLE); anSay('Example code: press "Use as animation 1" or "2".'); };
+  const anKind = () => (K.store.get('animKind', 'loop') === 'once' ? 'once' : 'loop');
+  const anKindDraw = () => $('ankind').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === anKind()));
+  $('ankind').onclick = (e) => { const b = e.target.closest('button'); if (b) { K.store.set('animKind', b.dataset.v); anKindDraw(); } };
+  anKindDraw();
   $('anai').onclick = async () => {
-    const want = $('anwant').value.trim(), text = anPrompt(want);
+    const want = $('anwant').value.trim(), text = anPrompt(want, anKind() === 'once');
     try { await navigator.clipboard.writeText(text); anSay(want ? 'Copied: paste it into your AI, then paste its reply into the code box.' : 'Copied, but "What do you want?" is empty: describe it in the AI after pasting, or fill it in and copy again.', want ? 'ok' : 'warn'); }
     catch (e) { $('ancode').value = text; anSay('Clipboard not available: the prompt is in the code box; copy it from there.', 'warn'); }
   };
@@ -817,13 +894,14 @@ What I want: ${want || '(describe it here)'}`;
   const W = 240, H = 135;
   if (typeof draw !== 'function') { postMessage({ err: 'there is no function draw(ctx, f, n, t)' }); return; }
   const n = Math.max(1, Math.min(69, Math.round(typeof FRAMES === 'number' ? FRAMES : 30)));
+  const once = typeof LOOP !== 'undefined' && LOOP === false;   // plays once: the last frame gets t = 1
   const ms = Math.max(10, Math.min(2000, Math.round(typeof FRAME_MS === 'number' ? FRAME_MS : 80)));
   const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
   postMessage({ n, ms });
   for (let f = 0; f < n; f++) {
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     x.shadowBlur = 0; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    try { draw(x, f, n, f / n); } catch (e) { postMessage({ err: 'frame ' + f + ': ' + e.message }); return; }
+    try { draw(x, f, n, once ? (n > 1 ? f / (n - 1) : 1) : f / n); } catch (e) { postMessage({ err: 'frame ' + f + ': ' + e.message }); return; }
     x.restore();
     const d = x.getImageData(0, 0, W, H);
     postMessage({ f, data: d.data.buffer }, [d.data.buffer]);
@@ -969,7 +1047,7 @@ What I want: ${want || '(describe it here)'}`;
           $('anprog').value = ++done / total;
         }
         an[s].src = { frames, start: frames.map((_, i) => i * d), total: n * d, exact: true, raw };
-        an[s].name = 'on the keyboard'; an[s].n = n; an[s].d = d; an[s].key = '';
+        an[s].name = 'on the keyboard'; an[s].n = n; an[s].d = d; an[s].key = ''; an[s].end = n; anRestart(s);
       }
       for (let s = 0; s < 3; s++) if (!parts.some((x) => x[0] === s)) { an[s].src = null; an[s].n = 0; an[s].key = ''; }
       anSay('Loaded what the keyboard has. Change any slot and Install, or keep them as they are.', 'ok');

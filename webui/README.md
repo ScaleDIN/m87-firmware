@@ -13,7 +13,8 @@ file as its GitHub Pages site (`docs/index.html`).
 - **USB cable**: everything, including installing firmware, animations and the font pack.
 - **Bluetooth**: once the keyboard is paired with the computer, Connect lists it too (Chrome on Windows names it
   "Unknown Device (320F:5055)"; the page accepts it when it answers like our firmware). Everything except firmware
-  updates and "Load from keyboard" (animations), which need the cable.
+  updates and screen animations (installing, factory restore and "Load from keyboard"), which need the cable:
+  a frame is ~1,160 reports, so a full set over Bluetooth would take tens of minutes against ~2 by cable.
 - **Not through the 2.4 GHz dongle** (parked 2026-12-18): the stock dongle forwards VIA commands to the keyboard but
   never accepted our firmware's replies, reset itself after ~1 s and then typed stray keys
   ([../docs/DONGLE_PROTOCOL.md](../docs/DONGLE_PROTOCOL.md), "Tunnel parked"). The page doesn't list the dongle.
@@ -22,7 +23,7 @@ file as its GitHub Pages site (`docs/index.html`).
 - **Auto-connect** (on by default): once the browser has allowed the keyboard (one Connect click the first time), the
   page connects when it opens and when the keyboard is plugged in.
 - `?demo` runs against a simulated keyboard; `?demo&stock` simulates one on the original firmware (the installer from
-  start to end).
+  start to end); `?demo&old` one on the release before the page's (the update notice).
 
 Settings live in the keyboard, so a computer that can't run the page doesn't need it.
 
@@ -33,7 +34,11 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   the new image into its other firmware slot and only switches after the last block checks out, so an interrupted
   install leaves the old firmware running. `ui/ota.js` is a port of `flasher/m87flash.py` and refuses what the flasher
   refuses (`firmware/host/check_ota_js.py`, then `await M87otaCheck()` in the console). **Firmware update** (bottom
-  of the page) shows the running and the page's firmware and installs the page's over ours.
+  of the page) shows the running and the page's firmware and installs the page's over ours. When the keyboard runs
+  an earlier release (the CRCs in `firmware/README.md` "History", built into the page), a notice at the top offers
+  the update (by cable); **Not now** hides it until the keyboard or the page changes. A build not in that table (a
+  test build, or newer than the page) only shows its CRC there. A new release needs its row at the end of that table,
+  or `build.py` stops.
 - **Keymap**: a picture of the board, base and Fn layer. Click a key, or press it on the keyboard ("Select by
   pressing", on by default), then choose what it sends. Keys changed from stock and changes not yet sent are marked.
   The knob has three entries: press, turn left, turn right.
@@ -55,7 +60,11 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   the time the keyboard keeps, **Set from this computer**, and (on by default) setting it each time the page connects.
 - **Animations**: the two animation pages and the boot animation from GIFs, animated WebP / PNG or a picture (the two
   animations share 69 frames, the boot animation has 50; a longer GIF is thinned out evenly and keeps its length), fill
-  or fit, a preview in the screen's own colours, or **Make one with AI** (a prompt for a canvas draw function, run in a
+  or fit, **Ends at** (cut frames off the end of the GIF: one that loops back to its start would otherwise end the boot
+  animation on a picture like its first), a preview in the screen's own colours with **Pause / Play** and **Restart**
+  (animations 1 and 2 loop as on the screen; the boot animation plays once and stays on its last frame, as the keyboard
+  shows it), or **Make one with AI** (a prompt for a canvas draw function, **Loops** or **Plays once**: the second asks
+  for a build-up that ends on its final picture, `const LOOP = false` gives the last frame t = 1; the code runs in a
   sandboxed worker with no access to the keyboard, the page or the network). **Install on keyboard** writes and checks
   every frame (a few minutes). **Load from keyboard** reads back what is there (cable only). **Factory animations…** /
   **Original boot animation…** put the maker's back from a backup of the screen memory, so make one **before** your

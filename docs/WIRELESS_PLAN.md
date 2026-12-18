@@ -186,7 +186,10 @@ level. Not checked yet: the drain over time, 100 % after a full charge. Bluetoot
 Chrome on Windows gets no product name for the Bluetooth HID device ("Unknown Device (320F:5055)"), so the page
 accepts a device without our USB name if it answers the version command (0x01). The page also accepts settings
 protocol 13 now (v0.10's protocol; the list stopped at 12, which refused USB connections to v0.10 too). "Load from
-keyboard" (animations) is greyed out over Bluetooth: it needs the flash dump, which is USB only.
+keyboard" (animations) is greyed out over Bluetooth: it needs the flash dump, which is USB only. Since 2026-12-18
+installing animations (and the factory restore) is greyed out too: a frame is ~1,160 reports and Bluetooth carries
+about one per connection interval, so a full set took tens of minutes. Possible later fixes: compressed frames
+(helps USB too), asking for a 7.5 ms connection interval during the install, longer LL packets.
 
 ## Progress 2026-12-06 (v0.11): Bluetooth finished (keyboard runs 0x60AD9DB7)
 Battery widget and the new standard page confirmed on the screen; the level reaches 100 % on a full charge.

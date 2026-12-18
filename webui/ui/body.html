@@ -13,7 +13,7 @@
 
 <section class="card fwcard" id="fwcard" hidden><h2 id="fwh">Install the M87 firmware</h2>
 <p id="fwlead"></p>
-<div class="bar"><button type="button" id="fwinst">Install firmware</button><progress id="fwprog" max="1" value="0" hidden></progress><span class="sp"></span></div>
+<div class="bar"><button type="button" id="fwinst">Install firmware</button><button type="button" id="fwlater" class="d" hidden>Not now</button><progress id="fwprog" max="1" value="0" hidden></progress><span class="sp"></span></div>
 <p class="msg" id="fwmsg" aria-live="polite"></p>
 <p class="note">Keep the cable in and this page open while it runs (about a minute). If it stops half way, the keyboard keeps the firmware it has: the new one only takes over after its last block checks out. <b>Back to the original firmware</b>: the maker's <i>M87 Firmware Update</i> tool works the same way with this firmware installed. Settings you make on this page are kept through updates and a return to the original.</p></section>
 
@@ -79,27 +79,34 @@
 <div class="ansl">
 <div class="anone" id="an0"><div class="bar"><b>Animation 1</b><span class="sp"></span><small class="mut" id="an0src">empty</small></div>
 <canvas id="an0cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar anplay"><button type="button" class="o" data-a="play" title="Pause or play the preview">Pause</button><button type="button" class="o" data-a="restart" title="Play the preview from the first frame">Restart</button><span class="sp"></span><small class="mut" data-a="pos"></small></div>
 <div class="bar"><button type="button" data-a="file">Open GIF&hellip;</button><button type="button" data-a="clear" class="d">Empty</button><span class="sp"></span>
 <span class="seg" data-a="fit"><button type="button" data-v="fill" title="Fill the screen (the edges of other shapes are cut off)">Fill</button><button type="button" data-v="fit" title="Whole picture, black bars where the shape differs">Fit</button></span></div>
 <div class="anrow"><label title="Frames this animation uses on the keyboard (69 for both together)">Frames <input type="number" data-a="n" min="1" max="69" step="1"></label>
-<label title="Time per frame. The keyboard draws at most about 20 frames a second (50 ms)">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label></div></div>
+<label title="Time per frame. The keyboard draws at most about 20 frames a second (50 ms)">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label>
+<label class="anend" title="Where the animation stops in the GIF: drag left to cut frames off the end (e.g. a GIF that loops back to its start)">Ends at <input type="range" data-a="end" min="1" max="1" step="1" value="1"><small class="mut" data-a="endv"></small></label></div></div>
 <div class="anone" id="an1"><div class="bar"><b>Animation 2</b><span class="sp"></span><small class="mut" id="an1src">empty</small></div>
 <canvas id="an1cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar anplay"><button type="button" class="o" data-a="play" title="Pause or play the preview">Pause</button><button type="button" class="o" data-a="restart" title="Play the preview from the first frame">Restart</button><span class="sp"></span><small class="mut" data-a="pos"></small></div>
 <div class="bar"><button type="button" data-a="file">Open GIF&hellip;</button><button type="button" data-a="clear" class="d">Empty</button><span class="sp"></span>
 <span class="seg" data-a="fit"><button type="button" data-v="fill" title="Fill the screen (the edges of other shapes are cut off)">Fill</button><button type="button" data-v="fit" title="Whole picture, black bars where the shape differs">Fit</button></span></div>
 <div class="anrow"><label title="Frames this animation uses on the keyboard (69 for both together)">Frames <input type="number" data-a="n" min="1" max="69" step="1"></label>
-<label title="Time per frame. The keyboard draws at most about 20 frames a second (50 ms)">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label></div></div>
+<label title="Time per frame. The keyboard draws at most about 20 frames a second (50 ms)">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label>
+<label class="anend" title="Where the animation stops in the GIF: drag left to cut frames off the end (e.g. a GIF that loops back to its start)">Ends at <input type="range" data-a="end" min="1" max="1" step="1" value="1"><small class="mut" data-a="endv"></small></label></div></div>
 <div class="anone" id="an2"><div class="bar"><b>Boot animation</b><span class="sp"></span><small class="mut" id="an2src">empty</small></div>
 <canvas id="an2cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar anplay"><button type="button" class="o" data-a="play" title="Pause or play the preview">Pause</button><button type="button" class="o" data-a="restart" title="Play the preview from the first frame">Restart</button><span class="sp"></span><small class="mut" data-a="pos"></small></div>
 <div class="bar"><button type="button" data-a="file">Open GIF&hellip;</button><button type="button" data-a="clear" class="d">Empty</button><span class="sp"></span>
 <span class="seg" data-a="fit"><button type="button" data-v="fill" title="Fill the screen (the edges of other shapes are cut off)">Fill</button><button type="button" data-v="fit" title="Whole picture, black bars where the shape differs">Fit</button></span></div>
 <div class="anrow"><label title="Frames of the boot animation (50 at most, its own space)">Frames <input type="number" data-a="n" min="1" max="50" step="1"></label>
-<label title="Time per frame">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label></div></div>
+<label title="Time per frame">Frame time <span class="nu"><input type="number" data-a="d" min="10" max="2000" step="10"><i class="u">ms</i></span></label>
+<label class="anend" title="Where the animation stops in the GIF: drag left to cut frames off the end (e.g. a GIF that loops back to its start)">Ends at <input type="range" data-a="end" min="1" max="1" step="1" value="1"><small class="mut" data-a="endv"></small></label></div></div>
 </div>
 <details class="anai" open><summary>Make one with AI</summary>
 <label class="rscw" title="Describe the animation; Copy AI prompt adds what your AI needs to know about the screen">What do you want?
 <textarea id="anwant" rows="3" placeholder="e.g. a neon cyan sine wave scrolling left over a dark purple grid, with the word MASH pulsing in the middle"></textarea></label>
-<div class="bar"><button type="button" id="anai" title="Copies your request plus the drawing format; paste it into ChatGPT, Claude or any AI, then paste its code below">Copy AI prompt</button><span class="mut">then paste its reply below</span></div>
+<div class="bar"><span class="seg" id="ankind"><button type="button" data-v="loop" title="For animations 1 and 2: the last frame flows back into the first">Loops</button><button type="button" data-v="once" title="For the boot animation: it builds up to a final picture and stays there, never back to the start">Plays once</button></span>
+<button type="button" id="anai" title="Copies your request plus the drawing format; paste it into ChatGPT, Claude or any AI, then paste its code below">Copy AI prompt</button><span class="mut">then paste its reply below</span></div>
 <textarea id="ancode" rows="10" spellcheck="false" aria-label="Animation code from your AI" placeholder="const FRAMES = 40; const FRAME_MS = 80; function draw(ctx, f, n, t) { ... }"></textarea>
 <div class="bar"><button type="button" id="anrun0">Use as animation 1</button><button type="button" id="anrun1">Use as animation 2</button><button type="button" id="anrun2">Use as boot animation</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
 <p class="mut small">The code runs in a locked box (a sandboxed frame with its own background worker): it can draw, but it can't reach the keyboard, this page or the network.</p></details>
