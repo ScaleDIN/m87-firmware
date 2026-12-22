@@ -50,6 +50,12 @@
 .fwcard h2{color:var(--acc);font-size:17px;text-transform:none;letter-spacing:0}
 .fwcard p{margin:8px 0 0}
 #fwinst{font-weight:600}
+/* something the keyboard still needs (screen fonts, clock): stays until it's fixed */
+.needcard{border:2px solid var(--bad)}
+.needcard h2{color:var(--bad);font-size:17px;text-transform:none;letter-spacing:0}
+.needcard.done{border-color:var(--ok)}.needcard.done h2{color:var(--ok)}.needcard .bar[hidden],.fwcard .bar[hidden]{display:none}
+.needcard .bar{margin-top:10px}.needt{flex:1 1 240px;min-width:0}
+#needfontb,#needclockb{font-weight:600}
 #fwtab th{width:9em}
 
 

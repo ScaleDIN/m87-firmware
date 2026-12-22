@@ -23,7 +23,8 @@ file as its GitHub Pages site (`docs/index.html`).
 - **Auto-connect** (on by default): once the browser has allowed the keyboard (one Connect click the first time), the
   page connects when it opens and when the keyboard is plugged in.
 - `?demo` runs against a simulated keyboard; `?demo&stock` simulates one on the original firmware (the installer from
-  start to end); `?demo&old` one on the release before the page's (the update notice).
+  start to end); `?demo&old` one on the release before the page's (the update notice);
+  `?demo&nofonts` one without the screen fonts; `?demo&stock&kb=2` another keyboard; `?demo&stock&lost` an install after which the browser loses the keyboard.
 
 Settings live in the keyboard, so a computer that can't run the page doesn't need it.
 
@@ -39,6 +40,10 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   the update (by cable); **Not now** hides it until the keyboard or the page changes. A build not in that table (a
   test build, or newer than the page) only shows its CRC there. A new release needs its row at the end of that table,
   or `build.py` stops.
+- If the browser loses the keyboard when it restarts after an install, the card asks for one more click (**Connect to
+  finish**) and then goes on where it was: check, fonts, backup offer card.
+- **Setup isn't finished** (red, at the top; also in the header): shown for as long as the keyboard lacks something, with
+  a button that fixes it: the screen fonts, or a clock that was never set or is more than a day off.
 - **Keymap**: a picture of the board, base and Fn layer. Click a key, or press it on the keyboard ("Select by
   pressing", on by default), then choose what it sends. Keys changed from stock and changes not yet sent are marked.
   The knob has three entries: press, turn left, turn right.
@@ -71,8 +76,11 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   frames, so a new animation 1 with another frame count reads animation 2 back and writes it again after it; the two
   share 69 frames with what the keyboard has (the page says how many fit). **From keyboard** in each slot reads back what the keyboard has in that slot (cable only; the other slots stay as they are). **Factory animations…** /
   **Original boot animation…** put the maker's back from a backup of the screen memory, so make one **before** your
-  first install: **Back up screen memory…** (here or in the Backup card; 8 MB, about 2.5 min, read-only, cable only).
-  The first install asks for one if this browser hasn't saved one yet. Or from Python: `python flasher/m87flash.py
+  first install: **Back up default animations…** (or **Back up screen memory…** in the Backup card; 8 MB, about 2.5 min, read-only, cable only).
+  The first install asks for one if this browser hasn't saved one yet.
+  After the first firmware install a card at the top offers both backups (per keyboard, until saved or **Not now**).
+  When a backup is read, a card at the top has its **Save file…** button (browsers may hold back a download that starts
+  minutes after the click), and nothing counts as saved, or is replaced on the screen, before that. Or from Python: `python flasher/m87flash.py
   dump external backups/external_1.bin` (`pip install hidapi`); the files are the same. Same from the command line:
   `tools/m87anim.py`.
 - **Long reads and writes** (firmware, fonts, animations, backups) show their progress right under the button that

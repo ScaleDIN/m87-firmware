@@ -22,6 +22,21 @@
 <p class="msg" id="fwmsg" aria-live="polite"></p>
 <p class="note">Keep the cable in and this page open while it runs (about a minute). If it stops half way, the keyboard keeps the firmware it has: the new one only takes over after its last block checks out. <b>Back to the original firmware</b>: the maker's <i>M87 Firmware Update</i> tool works the same way with this firmware installed. Settings you make on this page are kept through updates and a return to the original.</p></section>
 
+<section class="card needcard" id="needcard" hidden><h2 id="needh">Setup isn't finished</h2>
+<div id="needfont"><div class="bar"><span class="needt"><b>Screen fonts are missing.</b> <span id="needfontt"></span></span><button type="button" id="needfontb">Install screen fonts</button></div></div>
+<div id="needclock"><div class="bar"><span class="needt"><b id="needclockh"></b> <span>The screen can't show the right time and date.</span></span><button type="button" id="needclockb">Set from this computer</button></div><p class="msg" id="needclockm" aria-live="polite"></p></div>
+<div class="bar" id="needok" hidden><button type="button" id="needclose" class="o">Close</button></div></section>
+
+<section class="card fwcard" id="offercard" hidden><h2>Back up this keyboard before you change it</h2>
+<p id="offert"></p>
+<div class="bar"><button type="button" id="offerb">Back up now</button><button type="button" id="offerno" class="d">Not now</button></div>
+<p class="note">It only reads. Keep the cable in; keys don't type while it runs. Then you choose where to save the files. "Not now" hides this for this keyboard; the Backup card can always do it.</p></section>
+
+<section class="card fwcard" id="savecard" hidden><h2 id="saveh">Backup ready: save the file</h2>
+<div id="saverows"></div>
+<p class="note">Read from the keyboard and checked. Until you save it, it's only in this page: closing or reloading loses it.</p>
+<div class="bar" id="saveok" hidden><button type="button" id="saveclose" class="o">Close</button></div></section>
+
 <section class="card" id="kmcard"><div class="bar"><h2>Keymap</h2><span class="sp"></span>
 <span class="seg" id="layers"><button type="button" data-l="0" class="on">Base layer</button><button type="button" data-l="1">Fn layer</button></span>
 <label class="pk" title="Press a key on the keyboard to select it here (the keys still type as usual)"><input type="checkbox" id="pick"> Select by pressing</label></div>
@@ -123,7 +138,7 @@
 <p class="msg" id="anaimsg" aria-live="polite"></p>
 <p class="mut small">The code runs in a locked box (a sandboxed frame with its own background worker): it can draw, but it can't reach the keyboard, this page or the network.</p></details>
 <div class="bar anbar"><span class="sp"></span>
-<button type="button" id="anbk" class="o" disabled>Back up screen memory&hellip;</button>
+<button type="button" id="anbk" class="o" disabled>Back up default animations&hellip;</button>
 <button type="button" id="anfac" class="d" title="Put the factory animations back from your backup of the screen memory (backups/external_1.bin)">Factory animations&hellip;</button>
 <button type="button" id="anfacb" class="d" title="Put the original MASH boot animation back from your backup of the screen memory (backups/external_1.bin)">Original boot animation&hellip;</button></div>
 <p class="msg" id="anmsg" aria-live="polite"></p>

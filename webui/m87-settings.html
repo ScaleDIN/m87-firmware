@@ -179,6 +179,11 @@ font-size:clamp(7px,calc(var(--u) * .28),12px)}
 .fwcard h2{color:var(--acc);font-size:17px;text-transform:none;letter-spacing:0}
 .fwcard p{margin:8px 0 0}
 #fwinst{font-weight:600}
+.needcard{border:2px solid var(--bad)}
+.needcard h2{color:var(--bad);font-size:17px;text-transform:none;letter-spacing:0}
+.needcard.done{border-color:var(--ok)}.needcard.done h2{color:var(--ok)}.needcard .bar[hidden],.fwcard .bar[hidden]{display:none}
+.needcard .bar{margin-top:10px}.needt{flex:1 1 240px;min-width:0}
+#needfontb,#needclockb{font-weight:600}
 #fwtab th{width:9em}
 .sbw{position:relative;width:100%;max-width:720px;aspect-ratio:240/135;margin:10px auto 8px;border-radius:6px;overflow:hidden;
 background:#000;touch-action:none;user-select:none}
@@ -335,6 +340,21 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 <p class="msg" id="fwmsg" aria-live="polite"></p>
 <p class="note">Keep the cable in and this page open while it runs (about a minute). If it stops half way, the keyboard keeps the firmware it has: the new one only takes over after its last block checks out. <b>Back to the original firmware</b>: the maker's <i>M87 Firmware Update</i> tool works the same way with this firmware installed. Settings you make on this page are kept through updates and a return to the original.</p></section>
 
+<section class="card needcard" id="needcard" hidden><h2 id="needh">Setup isn't finished</h2>
+<div id="needfont"><div class="bar"><span class="needt"><b>Screen fonts are missing.</b> <span id="needfontt"></span></span><button type="button" id="needfontb">Install screen fonts</button></div></div>
+<div id="needclock"><div class="bar"><span class="needt"><b id="needclockh"></b> <span>The screen can't show the right time and date.</span></span><button type="button" id="needclockb">Set from this computer</button></div><p class="msg" id="needclockm" aria-live="polite"></p></div>
+<div class="bar" id="needok" hidden><button type="button" id="needclose" class="o">Close</button></div></section>
+
+<section class="card fwcard" id="offercard" hidden><h2>Back up this keyboard before you change it</h2>
+<p id="offert"></p>
+<div class="bar"><button type="button" id="offerb">Back up now</button><button type="button" id="offerno" class="d">Not now</button></div>
+<p class="note">It only reads. Keep the cable in; keys don't type while it runs. Then you choose where to save the files. "Not now" hides this for this keyboard; the Backup card can always do it.</p></section>
+
+<section class="card fwcard" id="savecard" hidden><h2 id="saveh">Backup ready: save the file</h2>
+<div id="saverows"></div>
+<p class="note">Read from the keyboard and checked. Until you save it, it's only in this page: closing or reloading loses it.</p>
+<div class="bar" id="saveok" hidden><button type="button" id="saveclose" class="o">Close</button></div></section>
+
 <section class="card" id="kmcard"><div class="bar"><h2>Keymap</h2><span class="sp"></span>
 <span class="seg" id="layers"><button type="button" data-l="0" class="on">Base layer</button><button type="button" data-l="1">Fn layer</button></span>
 <label class="pk" title="Press a key on the keyboard to select it here (the keys still type as usual)"><input type="checkbox" id="pick"> Select by pressing</label></div>
@@ -436,7 +456,7 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 <p class="msg" id="anaimsg" aria-live="polite"></p>
 <p class="mut small">The code runs in a locked box (a sandboxed frame with its own background worker): it can draw, but it can't reach the keyboard, this page or the network.</p></details>
 <div class="bar anbar"><span class="sp"></span>
-<button type="button" id="anbk" class="o" disabled>Back up screen memory&hellip;</button>
+<button type="button" id="anbk" class="o" disabled>Back up default animations&hellip;</button>
 <button type="button" id="anfac" class="d" title="Put the factory animations back from your backup of the screen memory (backups/external_1.bin)">Factory animations&hellip;</button>
 <button type="button" id="anfacb" class="d" title="Put the original MASH boot animation back from your backup of the screen memory (backups/external_1.bin)">Original boot animation&hellip;</button></div>
 <p class="msg" id="anmsg" aria-live="polite"></p>
@@ -2049,8 +2069,8 @@ if (c === 0x27) { this.clock = { t: Date.UTC(2000 + p[6], p[5] - 1, p[3], p[2], 
 if (c === 0x31) return new Uint8Array([0, p[0] < 104 ? p[0] : 255]);
 if (c === 0x2D) return new Uint8Array([0, 0x02, 1, 3, 0, 72, 62, 0, ...o32(12345)]);   // live status: BT1, Caps on
 if (c >= 0x3A && c <= 0x3D) {                     // font pack: the demo keeps it in RAM
-this.fp = this.fp || new Uint8Array(0x30000).fill(0xFF);
 const need = FONTPACK_BIN();
+if (!this.fp) { this.fp = new Uint8Array(0x30000).fill(0xFF); if (!/[?&](stock|nofonts)\b/.test(location.search)) this.fp.set(need); }
 if (c === 0x3B) { this.fp.fill(0xFF, p[0] * 4096, p[0] * 4096 + 4096); return new Uint8Array([0, p[0]]); }
 if (c === 0x3C) { const off = p[0] | (p[1] << 8) | (p[2] << 16); for (let i = 0; i < p[3]; i++) this.fp[off + i] &= p[4 + i]; return new Uint8Array([0]); }
 const ok = this.fpOk ?? (need.length > 16 && need.every((v, i) => this.fp[i] === v)) ? 1 : 0;
@@ -2100,7 +2120,7 @@ return out;
 async readInt(addr, len) {                           // the keyboard's own flash: blank in the demo but for a marker
 await new Promise((r) => setTimeout(r, 30));
 const out = new Uint8Array(len).fill(0xFF);
-if (addr <= 0xFF000 && addr + len > 0xFF000) out.set([0xDE, 0x40, 0x7A, 0x11, 0x5E, 0xC4], 0xFF000 - addr);   // a made-up "MAC"
+if (addr <= 0xFF000 && addr + len > 0xFF000) out.set([0xDE, 0x40, 0x7A, 0x11, 0x5E, +(/[?&]kb=(\d)/.exec(location.search) || [0, 0])[1]], 0xFF000 - addr);   // a made-up "MAC"
 return out;
 }
 close() { return Promise.resolve(); }
@@ -2200,7 +2220,7 @@ e.classList.toggle('sel', sel === i || (i === 14 && (sel === 105 || sel === 106)
 e.classList.toggle('na', !!(work && inactive(shown)));
 e.title = work ? (i === 14 ? 'Knob: press ' + name(code(work, layer, 14) || base) : (shown ? name(shown) : 'nothing')) + (inactive(shown) ? ' (not active yet)' : '') : '';
 }
-drawEditor(); drawKnob(); drawScreen(); drawFp(); drawFw(); anDraw(); drawRgb(); drawFn(); drawState(); if (ktHook) ktHook(); drawBuilder();
+drawEditor(); drawKnob(); drawScreen(); drawFp(); drawFw(); drawNeed(); anDraw(); drawRgb(); drawFn(); drawState(); if (ktHook) ktHook(); drawBuilder();
 }
 const selEl = $('edSel');
 function fillOptions() {
@@ -2330,13 +2350,45 @@ async function fpCheck() {
 fpState = null;
 if (fpOk()) {
 try { const r = await dev.cmd(0x3A); fpState = { ok: !!r[1], needLen: u32(r, 2), needCrc: u32(r, 6) }; } catch (e) { /* stays unknown */ }
-const b = FONTPACK_BIN();
-if (fpState && !fpState.ok) say(u32(b, 8) === fpState.needLen && u32(b, 12) === fpState.needCrc
-? 'The screen has no fonts yet: press Install next to Font pack in the Screen card.'
-: 'The screen has no fonts, and this page carries a different font pack than the keyboard\u2019s firmware needs: use the settings page that came with that firmware.', 'warn');
 }
 drawFp();
 }
+let kbId = '';                                       // tells keyboards apart for the backups (connect)
+let needFixed = false, setupRun = false;              // needFixed: fixed from this card, so it says so until Close
+function needs() {
+const l = [];
+if (!dev || !info || !info.mode) return l;
+if (fpState && !fpState.ok) l.push('font');
+const n = new Date(), now = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), n.getSeconds());
+if (kbClock && (kbClock.status === 2 || (!kbClock.status && Math.abs(kbClock.t + Date.now() - kbClock.at - now) > 864e5))) l.push('clock');
+return l;
+}
+function drawNeed() {
+const l = needs(), done = !l.length && needFixed && !!dev;
+$('needcard').hidden = fwRun || setupRun || !(l.length || done);
+$('needcard').classList.toggle('done', done);
+$('needh').textContent = done ? 'Nothing is missing: your keyboard is ready' : 'Setup isn\u2019t finished';
+$('needfont').hidden = !l.includes('font') && !done;
+$('needfont').querySelector('.bar').hidden = !l.includes('font');
+$('needclock').hidden = !l.includes('clock');
+$('needok').hidden = !done;
+if (l.includes('font')) {
+const b = FONTPACK_BIN(), match = u32(b, 8) === fpState.needLen && u32(b, 12) === fpState.needCrc;
+$('needfontt').textContent = match ? 'The keyboard\u2019s screen shows only parts of its widgets: no text, no numbers. Installing them takes a moment; your settings stay as they are.'
+: 'This page has other fonts than the keyboard\u2019s firmware needs: use the settings page that came with that firmware, or install this page\u2019s firmware (Firmware update, below).';
+$('needfontb').hidden = !match; $('needfontb').disabled = busy || !!dev.viaRf;
+}
+if (l.includes('clock')) $('needclockh').textContent = kbClock.status === 2 ? 'The clock isn\u2019t set.' : 'The clock has the wrong date.';
+$('needclockb').disabled = busy;
+}
+$('needfontb').onclick = () => job.run($('needfontb'), async () => { await fpInstall(); needFixed = !!(fpState && fpState.ok); drawNeed(); });
+$('needclockb').onclick = async () => {
+$('needclockm').textContent = '';
+try { await clockSet(); needFixed = true; }
+catch (e) { $('needclockm').textContent = 'Could not set the clock: ' + e.message + '.'; $('needclockm').className = 'msg bad'; }
+draw();
+};
+$('needclose').onclick = () => { needFixed = false; drawNeed(); };
 function drawFp() {
 const b = FONTPACK_BIN(), match = !!(fpState && u32(b, 8) === fpState.needLen && u32(b, 12) === fpState.needCrc);
 $('fprow').hidden = !fpOk();
@@ -2400,6 +2452,10 @@ if (notice) $('fwlead').textContent = `Your keyboard runs v${old.v}. This page h
 else if (!fwStock) $('fwlead').textContent = '';
 $('fwinst').disabled = $('fwinst2').disabled = !t || busy || fwRun || !FW_B64;
 $('fwinst').textContent = `Install firmware ${FW.version || ''}`;
+if (fwPending != null && !t) {                         // installed, but the browser lost the keyboard: one click left
+$('fwh').textContent = 'Not finished yet: connect the keyboard again';
+$('fwinst').textContent = 'Connect to finish'; $('fwinst').disabled = busy; $('fwinst').hidden = false; $('fwclose').hidden = true;
+}
 $('fwinst2').textContent = same ? 'Install it again' : "Install this page's firmware";
 if (fwStock) $('fwlead').textContent = `This keyboard runs its original firmware. This page installs the M87 firmware ${FW.version} (${FW.date}): `
 + 'USB, Bluetooth and the 2.4 GHz dongle as before, plus a keymap editor, a status screen you lay out yourself, your own animations, '
@@ -2450,35 +2506,27 @@ return done('The transfer stopped (' + e.message + '). The keyboard keeps the fi
 if (status !== 0) return done(`The keyboard refused the image (status ${status}). It keeps the firmware it had.`, 'bad');
 fwSay('Sent and accepted. The keyboard restarts into the new firmware\u2026');
 if (!DEMO) t.close();
-const found = await fwFind(crc, 30000);
-if (!found) { fwPending = crc; return done('Installed, but the page can\u2019t see the keyboard since its restart. Click Connect to finish: the page then checks the new firmware.', 'warn'); }
+const found = DEMO && /[?&]lost\b/.test(location.search) ? null : await fwFind(crc, 30000);
+if (!found) { fwPending = crc; return done('The firmware is in, but the browser lost sight of the keyboard when it restarted. Click Connect to finish and pick the M87 again: the page then checks the firmware and installs the screen fonts (the screen shows no text without them).', 'warn'); }
 if (found.v.ver & M87OTA.SELFTEST_FAILED) return done('The new firmware runs but reports that its flash self-test failed. Put the original firmware back now with the maker\u2019s M87 Firmware Update tool.', 'bad');
 fwRun = false; manualOff = false;
 fwSay(`Firmware ${FW.version} installed and checked: it runs, and its updater answers.`, 'ok');
 await connect(DEMO ? found.d : new HidDev(found.d));
-await fwFonts();
-await fwBackupOffer();
+await fwFinish();
 }
-async function fwBackupOffer() {
-const want = ['keyboard', 'screen'].filter((k) => !K.store.get(MEM[k].key, ''));
-if (!want.length || !bkOk()) return;
-const before = $('fwmsg').textContent, cls = $('fwmsg').className.replace('msg', '').trim();
-const mb = want.reduce((t, k) => t + (MEM[k].size >> 20), 0), sec = want.reduce((t, k) => t + MEM[k].sec, 0);
-if (!confirm(`${before}\n\nSave backups of the ${want.map((k) => MEM[k].name).join(' and the ')} now (${mb} MB, ${mins(sec)})? `
-+ 'They only read. The screen memory holds the maker\u2019s animations: it\u2019s the only way to put them back after you install your own. '
-+ 'You can also do this later in the Backup card.')) { fwSay(before, cls); return; }
-const saved = [];
-for (const k of want) if (await memBackup(k, fwSay, false)) saved.push(MEM[k].name); else return;
-fwSay(`${before} Backups saved: ${saved.join(' and ')} (in your Downloads folder; keep them somewhere safe).`, 'ok');
+async function fwFinish() {
+setupRun = true; drawNeed();
+try { await fwFonts(); } finally { setupRun = false; draw(); }
+if (!$('offercard').hidden) $('offercard').scrollIntoView({ block: 'nearest' });   // the backup: next step
 }
 async function fwFonts() {
 if (!(dev && fpState && !fpState.ok) || $('fpinst').disabled) return;
 fwSay(`Firmware ${FW.version} installed. Now the screen fonts\u2026`);
 await fpInstall();
-fwSay(fpState && fpState.ok ? `Done: firmware ${FW.version} and the screen fonts are installed. Your keyboard is ready.` : 'The firmware is installed, but the screen fonts didn\u2019t go in: press Install next to Font pack in the Screen card.', fpState && fpState.ok ? 'ok' : 'warn');
+fwSay(fpState && fpState.ok ? `Done: firmware ${FW.version} and the screen fonts are installed. Your keyboard is ready.` : 'The firmware is installed, but the screen fonts didn\u2019t go in: press Install screen fonts below.', fpState && fpState.ok ? 'ok' : 'warn');
 $('fwcard').hidden = false;
 }
-for (const id of ['fwinst', 'fwinst2']) $(id).onclick = () => job.run($(id), fwInstall);
+for (const id of ['fwinst', 'fwinst2']) $(id).onclick = () => (fwPending != null && !fwTarget() ? $('conn').click() : job.run($(id), fwInstall));
 $('fwlater').onclick = () => { try { localStorage.setItem('m87.fwLater', fwLaterKey()); } catch (e) { /* no storage */ } drawFw(); };
 $('fwclose').onclick = () => { fwSay(''); drawFw(); };
 const AW = 240, AH = 135, AFRAME = AW * AH * 2, AMAX = 69, ABLK = 0x10000, ABASE = 0x3B, BMAX = 50, BBASE = 0x09;
@@ -2892,53 +2940,110 @@ anSay(`Installed ${AN_NAME[s].toLowerCase()}: ` + (s === 2
 anBusy = false; anDraw();
 }
 const MEM = {
-screen: { read: 'readExt', size: 0x800000, name: 'screen memory', file: 'm87-screen-memory', key: 'screenBackup', sec: 150,
+screen: { read: 'readExt', size: 0x800000, name: 'screen memory', file: 'm87-screen-memory', key: 'screenSaved', sec: 150,
 why: 'the maker\u2019s animations, which "Factory animations\u2026" can put back from this file' },
-keyboard: { read: 'readInt', size: 0x100000, name: 'keyboard memory', file: 'm87-keyboard-memory', key: 'kbBackup', sec: 20,
+keyboard: { read: 'readInt', size: 0x100000, name: 'keyboard memory', file: 'm87-keyboard-memory', key: 'kbSaved', sec: 20,
 why: 'the original firmware\u2019s settings, and the calibration and Bluetooth address unique to this keyboard' },
 };
-let bkBusy = false, bkSkip = false;                    // bkSkip: "install without a backup" chosen this visit
+let bkBusy = false, bkSkip = null;                    // bkSkip: "install without a backup" chosen this visit
+const bkKey = (kind, id = kbId) => MEM[kind].key + (id ? '.' + id : '');
+const bkLast = (kind) => K.store.get(bkKey(kind), '');
+const bkWant = () => ['keyboard', 'screen'].filter((k) => !bkLast(k) && !(bkHeld[k] && bkHeld[k].id === kbId));
+function drawOffer() {
+const want = bkOk() && kbId ? bkWant() : [];
+$('offercard').hidden = !want.length || fwRun || setupRun || !!(fpState && !fpState.ok) || !!K.store.get('bkLater.' + kbId, '')
+|| (DEMO && !/[?&]stock\b/.test(location.search));
+if ($('offercard').hidden) return;
+const mb = want.reduce((t, k) => t + (MEM[k].size >> 20), 0), sec = want.reduce((t, k) => t + MEM[k].sec, 0);
+$('offert').textContent = (want.includes('screen') ? 'The screen memory holds the default animations: once you install your own, only this backup can bring them back. ' : '')
++ (want.includes('keyboard') ? 'The keyboard memory holds the calibration and Bluetooth address unique to this keyboard. ' : '') + `${mb} MB, ${mins(sec)}.`;
+$('offerb').disabled = $('offerno').disabled = busy || bkBusy || anBusy;
+}
+$('offerb').onclick = () => job.run($('offerb'), async () => {
+for (const k of bkWant()) if (!(await memBackup(k, bkSay, false))) return;
+$('savecard').scrollIntoView({ block: 'nearest' });
+});
+$('offerno').onclick = () => { K.store.set('bkLater.' + kbId, true); drawOffer(); };
+const bkHeld = {};
+const bkWaits = (k) => !!bkHeld[k] && !bkHeld[k].saved;
+function drawSave() {
+const ks = Object.keys(bkHeld), open = ks.filter((k) => !bkHeld[k].saved);
+$('savecard').hidden = !ks.length; $('saveok').hidden = !ks.length || !!open.length;
+$('savecard').querySelector('.note').hidden = !open.length;
+$('saveh').textContent = open.length ? (open.length > 1 ? 'Backups ready: save both files' : 'Backup ready: save the file') : 'Backup saved';
+$('saverows').replaceChildren(...ks.map((k) => {
+const h = bkHeld[k], row = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span');
+row.className = 'bar'; b.type = 'button'; b.className = h.saved ? 'o' : ''; b.textContent = h.saved ? 'Save again\u2026' : 'Save file\u2026';
+b.dataset.save = k; b.disabled = !!h.busy; b.onclick = () => saveHeld(k);
+t.className = 'needt'; const n = document.createElement('b'); n.textContent = k === 'screen' ? 'Screen memory (animations)' : 'Keyboard memory';
+t.append(n, ` ${h.msg || h.file + ', ' + (h.blob.size >> 20) + ' MB'}`); row.append(t, b); return row;
+}));
+}
+async function saveHeld(k) {
+const h = bkHeld[k]; if (h.busy) return;
+h.busy = true; drawSave();
+let how = '';
+try {
+if (window.showSaveFilePicker) {
+const f = await showSaveFilePicker({ suggestedName: h.file, types: [{ description: 'M87 memory backup', accept: { 'application/octet-stream': ['.bin'] } }] });
+try { const w = await f.createWritable(); await w.write(h.blob); await w.close(); how = 'saved as ' + f.name + '. Keep it somewhere safe.'; }
+catch (e) { h.msg = 'was not saved (' + e.message + '). Try again, or pick another folder.'; }
+} else how = 'dl';
+} catch (e) { if (e.name === 'AbortError') h.msg = h.saved ? h.msg : 'not saved yet.'; else how = 'dl'; }   // no dialog here (policy, frame)
+if (how === 'dl') { K.save(h.file, h.blob); how = 'sent to your browser\u2019s downloads as ' + h.file + '. Check that it\u2019s there; if not, press Save again.'; }
+if (how) { h.saved = true; h.msg = how; K.store.set(bkKey(k, h.id), new Date().toISOString().slice(0, 10)); }
+h.busy = false; drawSave(); bkDraw();
+if (h.saved && !job.live) { job.clear(); bkSay(`The ${MEM[k].name} was ${h.msg}`, 'ok'); }
+}
+$('saveclose').onclick = () => { for (const k of Object.keys(bkHeld)) delete bkHeld[k]; drawSave(); bkDraw(); };
+addEventListener('beforeunload', (e) => { if (Object.values(bkHeld).some((h) => !h.saved)) { e.preventDefault(); e.returnValue = ''; } });
 bkReady = true;
 const bkOk = () => !!(dev && info && !dev.viaBt && !dev.viaRf && typeof dev.readInt === 'function');
-async function memBackup(kind, tell, ask = true) {    // -> true once the file is saved
+async function memBackup(kind, tell, ask = true) {    // -> true once it's read and waits for its Save button
 const m = MEM[kind];
 if (!bkOk() || bkBusy || anBusy) return false;
 if (ask && !confirm(`Save a backup of the ${m.name} (${m.size >> 20} MB, ${mins(m.sec)})? It holds ${m.why}.\n\n`
 + 'It only reads. Keys don\u2019t type while each part is read; keep the cable in.')) return false;
 bkBusy = anBusy = true; anDraw();
-const out = new Uint8Array(m.size), part = 0x10000;
+const out = new Uint8Array(m.size), part = 0x10000, id = kbId;
 try {
 for (let a = 0; a < m.size; a += part) {
 tell(`Backing up the ${m.name}\u2026`); job.set(a / m.size);
 out.set(await dev[m.read](a, part), a);
 }
-const file = `${m.file}-${K.fileStamp()}.bin`;
-K.save(file, new Blob([out], { type: 'application/octet-stream' }));
-K.store.set(m.key, new Date().toISOString().slice(0, 10));
-tell(`Saved ${file} (${m.size >> 20} MB, every part checked). Keep it somewhere safe, outside the Downloads folder too.`, 'ok');
+bkHeld[kind] = { id, file: `${m.file}-${id ? id + '-' : ''}${K.fileStamp()}.bin`, blob: new Blob([out], { type: 'application/octet-stream' }), saved: false, msg: '' };
+tell(`The ${m.name} is read and checked. Now press Save file to keep it (also at the top of the page).`, 'warn');
+drawSave();
 return true;
 } catch (e) { tell(`The ${m.name} backup stopped: ${e.message}. Nothing was changed on the keyboard; try again.`, 'bad'); return false; }
 finally { bkBusy = anBusy = false; anDraw(); }
 }
 const bkSay = (t, cls) => { if (job.live) return job.say(t, cls); $('bkmsg').textContent = t || ''; $('bkmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
-$('bkkb').onclick = () => job.run($('bkkb'), () => memBackup('keyboard', bkSay));
-$('bkscr').onclick = () => job.run($('bkscr'), () => memBackup('screen', bkSay));
-$('anbk').onclick = () => job.run($('anbk'), () => memBackup('screen', anSay));
+$('bkkb').onclick = () => bkWaits('keyboard') ? saveHeld('keyboard') : job.run($('bkkb'), () => memBackup('keyboard', bkSay));
+$('bkscr').onclick = () => bkWaits('screen') ? saveHeld('screen') : job.run($('bkscr'), () => memBackup('screen', bkSay));
+$('anbk').onclick = () => bkWaits('screen') ? saveHeld('screen') : job.run($('anbk'), () => memBackup('screen', anSay));
 function bkDraw() {
+drawOffer();
 const why = !dev ? 'Connect the keyboard first' : !bkOk() ? 'USB only: connect with the cable (switch on USB)' : '';
 for (const [id, kind] of [['bkkb', 'keyboard'], ['bkscr', 'screen'], ['anbk', 'screen']]) {
-const b = $(id), m = MEM[kind], last = K.store.get(m.key, '');
-b.disabled = !bkOk() || bkBusy || anBusy;
-b.title = why || `Save the ${m.name} to a file (${m.size >> 20} MB, ${mins(m.sec)}, read-only): ${m.why}`
+const b = $(id), m = MEM[kind], last = bkLast(kind);
+b.dataset.t = b.dataset.t || b.textContent;          // read and waiting: the same button saves the file
+b.textContent = bkWaits(kind) ? 'Save file\u2026' : b.dataset.t; b.classList.toggle('o', !bkWaits(kind));
+b.disabled = !bkWaits(kind) && (!bkOk() || bkBusy || anBusy);
+b.title = bkWaits(kind) ? 'Save the ' + m.name + ' that was just read' : why || `Save the ${m.name} to a file (${m.size >> 20} MB, ${mins(m.sec)}, read-only): ${m.why}`
 + (last ? `. Last saved from this browser ${last}.` : '. Not saved from this browser yet.');
 }
 }
 async function bkBeforeInstall() {
-if (K.store.get('screenBackup', '') || bkSkip) return true;
-if (confirm('This browser hasn\u2019t saved a backup of the screen memory yet. Installing replaces frames there, and the maker\u2019s '
+if (bkLast('screen') || bkSkip === kbId) return true;
+if (bkWaits('screen')) { anSay('Save the backup first (Save file, at the top of the page), then Install on keyboard again.', 'warn'); $('savecard').scrollIntoView({ block: 'nearest' }); return false; }
+if (confirm('This browser hasn\u2019t saved a backup of this keyboard\u2019s screen memory yet. Installing replaces frames there, and the maker\u2019s '
 + 'animations can only be put back ("Factory animations\u2026") from such a backup. (If animations were installed before, it holds what is there now.)\n\n'
-+ `OK: back it up first (8 MB, ${mins(MEM.screen.sec)}), then install.\nCancel: install without a backup.`)) return memBackup('screen', anSay, false);
-bkSkip = true;
++ `OK: back it up first (8 MB, ${mins(MEM.screen.sec)}), then install.\nCancel: install without a backup.`)) {
+if (await memBackup('screen', anSay, false)) anSay('The default animations are read. Press Save file at the top of the page, then Install on keyboard again.', 'warn');
+return false;                                      // nothing is replaced before the file is saved
+}
+bkSkip = kbId;
 return true;
 }
 let anFacBoot = false;                                 // which factory set the backup file is for
@@ -3967,7 +4072,8 @@ $('conn').textContent = dev ? 'Disconnect' : 'Connect';
 $('pick').disabled = !dev || !info || !info.mode;
 if (!dev) K.pill('link', 'Not connected');
 else K.pill('link', info && !info.mode ? 'Safe mode' : 'Connected', info && !info.mode ? 'warn' : 'ok');
-if (!work) K.pill('st', 'No settings');
+if (needs().length) K.pill('st', needs()[0] === 'font' ? 'Screen fonts missing' : 'Clock not set', 'bad');
+else if (!work) K.pill('st', 'No settings');
 else if (d) K.pill('st', 'Changes not saved', 'warn');
 else if (defs && same(work, defs)) K.pill('st', 'Stock settings', 'ok');
 else K.pill('st', 'Saved on keyboard', 'ok');
@@ -4001,7 +4107,8 @@ if (d.viaRf) { say('Looking for the keyboard through the dongle…'); draw(); }
 try { const v = await d.cmd(0x01, [], d.viaRf ? 3000 : 1500); ours = true; stock = !d.viaRf && u32(v, 4) === M87OTA.STOCK_CRC; } catch (e) { /* not answering */ }
 if (stock) {                                 // the original firmware: answers the updater's version, nothing else
 if (!fwUsb(d)) { say('This keyboard runs its original firmware. To install ours, plug it in by cable with the switch on USB.', 'warn'); await d.close(); return; }
-fwStock = d; say('This keyboard runs its original firmware: see Install the M87 firmware at the top.', 'warn'); fwSay(''); draw();
+fwStock = d; say('This keyboard runs its original firmware: see Install the M87 firmware at the top.', 'warn');
+fwSay(fwPending != null ? 'The keyboard still runs its original firmware: the install didn\u2019t take. Try again.' : '', 'bad'); fwPending = null; draw();
 $('fwcard').scrollIntoView({ block: 'nearest' }); return;
 }
 if (!ours) {
@@ -4011,13 +4118,14 @@ await d.close(); return;
 }
 if (!d.viaRf) d.viaBt = true;
 }
+let finish = false;                          // an install to finish: fonts, backup offer
 dev = d; manualOff = false; busy = true; say('Reading settings…'); draw();
 if (DEMO) window.M87demo = d;                // the simulated keyboard, for trying keyboard-side changes from the console
 try {
 try { const v = await dev.cmd(0x01); ver = u32(v, 4); } catch (e) { ver = null; }
 if (fwPending != null) {                     // an install whose restart the page lost sight of
 fwSay(ver === fwPending ? `Firmware ${FW.version} installed and checked: it runs, and its updater answers.` : 'The keyboard still runs its previous firmware: the install didn\u2019t take. Try again.', ver === fwPending ? 'ok' : 'bad');
-$('fwcard').hidden = false; fwPending = null;
+$('fwcard').hidden = false; finish = ver === fwPending; fwPending = null;
 }
 await readInfo();
 defs = await readSettings(1);
@@ -4029,16 +4137,19 @@ try { if ($('sbauto').checked) await clockSet(); else await clockGet(); } catch 
 }
 await presetsOnConnect();
 await fpCheck();
+try { const a = bkOk() ? await dev.readInt(0xFF000, 6) : null; kbId = a && a.some((v) => v !== 0xFF) ? hex8(crc32(a)).slice(2) : ''; } catch (e) { kbId = ''; }
 $('sub').textContent = (dev.viaBt ? 'M87 over Bluetooth' : dev.product) + (info.mode ? '' : ' · safe mode: typing is off, settings can still be changed');
 say(info.mode ? '' : 'Safe mode (Esc held at plug-in). Fix the settings here, then unplug and replug.', info.mode ? '' : 'warn');
 } catch (e) {
 say('The keyboard did not answer the settings commands (' + e.message + '). Is it running our firmware v0.4 or later? (The installer only goes onto the original firmware v1.0.0.7.)', 'bad');
-await dev.close(); dev = null; info = null;
+await dev.close(); dev = null; info = null; finish = false;
 }
-busy = false; draw(); syncPick(); ktSync();
+busy = false; setupRun = finish; draw(); syncPick(); ktSync();
+if (finish) return job.run($('fwinst'), fwFinish);
+if (needs().length && !fwRun) $('needcard').scrollIntoView({ block: 'nearest' });
 }
 async function disconnect(msg, keepOpen) {
-stopPick(); ktStop(); if (dev && !keepOpen) await dev.close(); dev = null; info = null; ver = null; kbClock = null; kbLive = null; sbShown = false; sbBase = null; rgbBase = null; kbSlots = null;
+stopPick(); ktStop(); if (dev && !keepOpen) await dev.close(); dev = null; info = null; ver = null; kbClock = null; fpState = null; kbId = ''; needFixed = false; kbLive = null; sbShown = false; sbBase = null; rgbBase = null; kbSlots = null;
 $('sub').textContent = 'Not connected'; say(msg || ''); draw();
 }
 async function apply(saveIt = true, buf = work) {
@@ -4618,7 +4729,7 @@ $('conn').onclick = async () => {
 if (fwRun) return;
 if (dev) { manualOff = true; return disconnect('Disconnected. Auto-connect waits for the next plug-in or page load.'); }
 if (fwStock) { fwStock.close(); fwStock = null; }
-if (DEMO) return connect(new DemoDev());
+if (DEMO) return connect((fwPending != null && fwFind.demo) || new DemoDev());
 if (!navigator.hid) return noHid();
 let ds;
 try { ds = await navigator.hid.requestDevice({ filters: HID_FILTERS }); }
