@@ -34,8 +34,12 @@ Keep the cable in and the page open while it runs. If it's interrupted anyway, n
 writes the new firmware into its second firmware slot and only switches to it after the last block checks out,
 so until then it keeps running the firmware it had. Unplug it, plug it back in, and click Install again.
 
-Firefox and Safari can't talk to USB devices from a page (no WebHID), so use Chrome or Edge, on Windows, macOS,
-Linux or ChromeOS.
+Firefox and Safari can't talk to USB devices from a page (no WebHID), so use Chrome or Edge, on Windows, macOS
+or Linux.
+
+**Chromebooks:** do the first install on another computer. ChromeOS blocks web pages from the original firmware's
+update channel, because it shares a USB interface with the keyboard and mouse input. Once this firmware is on, the
+settings page and updates should work from a Chromebook over the cable, but probably not over Bluetooth (not tested yet).
 
 **Which keyboards:** the page installs only onto the original firmware **v1.0.0.7** (the one the maker's
 *M87 Firmware Update* tool ships). It has been tested on one keyboard so far. A keyboard with another original
