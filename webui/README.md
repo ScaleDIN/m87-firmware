@@ -65,7 +65,8 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   (animations 1 and 2 loop as on the screen; the boot animation plays once and stays on its last frame, as the keyboard
   shows it), or **Make one with AI** (a prompt for a canvas draw function, **Loops** or **Plays once**: the second asks
   for a build-up that ends on its final picture, `const LOOP = false` gives the last frame t = 1; the code runs in a
-  sandboxed worker with no access to the keyboard, the page or the network). **Install on keyboard** in each slot writes and checks
+  sandboxed worker with no access to the keyboard, the page or the network; pasting it, or **Preview**, plays it under the
+  code box, and **Use as…** puts it in a slot once you like it). **Install on keyboard** in each slot writes and checks
   that slot's frames (about 1.7 s each); the keyboard keeps the other two. Animation 2 sits right after animation 1's
   frames, so a new animation 1 with another frame count reads animation 2 back and writes it again after it; the two
   share 69 frames with what the keyboard has (the page says how many fit). **From keyboard** in each slot reads back what the keyboard has in that slot (cable only; the other slots stay as they are). **Factory animations…** /
@@ -74,7 +75,12 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   The first install asks for one if this browser hasn't saved one yet. Or from Python: `python flasher/m87flash.py
   dump external backups/external_1.bin` (`pip install hidapi`); the files are the same. Same from the command line:
   `tools/m87anim.py`.
-- **RGB lighting**: on / off, effect (Solid, Breathe, Wave, Spiral, Reactive, Ripple, Stars, Custom), colour,
+- **Long reads and writes** (firmware, fonts, animations, backups) show their progress right under the button that
+  started them, and the result stays there; scroll away and the bar follows at the bottom of the window. One at a time.
+- **RGB lighting**: a **preview** of the keyboard on top plays the card's settings, or with Custom the scene in the
+  editor as it is typed or pasted, before anything is sent; it works without a keyboard. Click its keys, select it and
+  type, or **Simulate typing** for the effects that react. It is the keyboard's own lighting code (`rgb_core.c` as
+  WebAssembly), without the colour balance; a monitor's colours still differ from the LEDs'. On / off, effect (Solid, Breathe, Wave, Spiral, Reactive, Ripple, Stars, Custom), colour,
   saturation, brightness, speed, colour range, background under reactive / ripple / stars, ripple distance, fade,
   current cap (300 / 600 mA / off), colour balance. **Edge lights** and **Middle strip**: follow the keys, own colour,
   breathe or chase, with their own brightness, speed and direction. **Presets**: 8 kept on the keyboard (Fn+PgUp /
@@ -114,6 +120,7 @@ Edge; the banner says so. Opening the file from disk works; if a browser refuses
 
 ## Building
 ```
+python webui/rgb/build.py      # only after a change to the lighting code: rgb_core.c -> ui/rgb.wasm (needs zig)
 python webui/build.py          # ui/ + the vendored kit + firmware/release/ -> m87-settings.html
 ```
 Don't edit `m87-settings.html` itself: `firmware/host/test_cfg.py` fails when it isn't built from the current sources.

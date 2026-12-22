@@ -53,6 +53,14 @@ def render():
     assert html.count(marker) == 1
     pack = open(os.path.join(ROOT, "firmware", "src", "lcd_font_pack.bin"), "rb").read()
     html = html.replace(marker, "'" + base64.b64encode(pack).decode() + "'")
+    # the keyboard's lighting code for the lighting preview (webui/rgb/build.py; refused when older than its sources)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rgb_build", os.path.join(HERE, "rgb", "build.py"))
+    rgb_build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rgb_build)
+    marker = "/*RGBWASM*/''"
+    assert html.count(marker) == 1
+    html = html.replace(marker, "'" + base64.b64encode(rgb_build.load()).decode() + "'")
     # the firmware the page installs (Firmware card): firmware/release/, checked here with the Python flasher's own
     # rules, so the page can never carry an image the flasher would refuse (RECOVERY.md)
     rel = json.load(open(os.path.join(ROOT, "firmware", "release", "release.json"), encoding="utf-8"))
@@ -88,9 +96,9 @@ def render():
     assert html.count(tag) == 1
     html = html.replace(tag, '<script id="m87screen">' + lib + '</script>\n' + tag, 1)
     # CSP: no network for the page ('self' only for the parity check) and no other scripts; the AI animation code
-    # runs in a sandboxed frame's worker with its own, stricter policy (device.js anRun)
+    # runs in a sandboxed frame's worker with its own, stricter policy (device.js anRun); wasm-unsafe-eval: the lighting preview's module, built in
     csp = ('<meta http-equiv="Content-Security-Policy" content="connect-src \'self\'; script-src \'self\' '
-           '\'unsafe-inline\'; worker-src blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'">')
+           '\'unsafe-inline\' \'wasm-unsafe-eval\'; worker-src blob:; object-src \'none\'; base-uri \'none\'; form-action \'none\'">')
     return html.replace("<head>", f"<head><!-- built by webui/build.py, device-web-ui kit v{version} -->{csp}", 1)
 
 

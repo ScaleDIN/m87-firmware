@@ -2,3 +2,4 @@
 *.exe binary
 flasher/stock/SHA256SUMS -text
 *.sh text eol=lf
+*.wasm binary

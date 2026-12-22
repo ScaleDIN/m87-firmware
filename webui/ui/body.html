@@ -13,7 +13,7 @@
 
 <section class="card fwcard" id="fwcard" hidden><h2 id="fwh">Install the M87 firmware</h2>
 <p id="fwlead"></p>
-<div class="bar"><button type="button" id="fwinst">Install firmware</button><button type="button" id="fwlater" class="d" hidden>Not now</button><button type="button" id="fwclose" class="o" hidden>Close</button><progress id="fwprog" max="1" value="0" hidden></progress><span class="sp"></span></div>
+<div class="bar"><button type="button" id="fwinst">Install firmware</button><button type="button" id="fwlater" class="d" hidden>Not now</button><button type="button" id="fwclose" class="o" hidden>Close</button><span class="sp"></span></div>
 <p class="msg" id="fwmsg" aria-live="polite"></p>
 <p class="note">Keep the cable in and this page open while it runs (about a minute). If it stops half way, the keyboard keeps the firmware it has: the new one only takes over after its last block checks out. <b>Back to the original firmware</b>: the maker's <i>M87 Firmware Update</i> tool works the same way with this firmware installed. Settings you make on this page are kept through updates and a return to the original.</p></section>
 
@@ -111,9 +111,13 @@
 <div class="bar"><span class="seg" id="ankind"><button type="button" data-v="loop" title="For animations 1 and 2: the last frame flows back into the first">Loops</button><button type="button" data-v="once" title="For the boot animation: it builds up to a final picture and stays there, never back to the start">Plays once</button></span>
 <button type="button" id="anai" title="Copies your request plus the drawing format; paste it into ChatGPT, Claude or any AI, then paste its code below">Copy AI prompt</button><span class="mut">then paste its reply below</span></div>
 <textarea id="ancode" rows="10" spellcheck="false" aria-label="Animation code from your AI" placeholder="const FRAMES = 40; const FRAME_MS = 80; function draw(ctx, f, n, t) { ... }"></textarea>
-<div class="bar"><button type="button" id="anrun0">Use as animation 1</button><button type="button" id="anrun1">Use as animation 2</button><button type="button" id="anrun2">Use as boot animation</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
+<div class="bar"><button type="button" id="anprev" title="Play it here; nothing goes into a slot or to the keyboard. Pasting code does this by itself">Preview</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
+<div id="an3" class="anpv" hidden><canvas id="an3cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
+<div class="bar anplay"><button type="button" class="o" data-a="play">Pause</button><button type="button" class="o" data-a="restart">Restart</button><span class="sp"></span><small class="mut" data-a="pos"></small></div></div>
+<div class="bar"><button type="button" id="anrun0" class="o">Use as animation 1</button><button type="button" id="anrun1" class="o">Use as animation 2</button><button type="button" id="anrun2" class="o">Use as boot animation</button></div>
+<p class="msg" id="anaimsg" aria-live="polite"></p>
 <p class="mut small">The code runs in a locked box (a sandboxed frame with its own background worker): it can draw, but it can't reach the keyboard, this page or the network.</p></details>
-<div class="bar anbar"><progress id="anprog" max="1" value="0" hidden></progress><span class="sp"></span>
+<div class="bar anbar"><span class="sp"></span>
 <button type="button" id="anbk" class="o" disabled>Back up screen memory&hellip;</button>
 <button type="button" id="anfac" class="d" title="Put the factory animations back from your backup of the screen memory (backups/external_1.bin)">Factory animations&hellip;</button>
 <button type="button" id="anfacb" class="d" title="Put the original MASH boot animation back from your backup of the screen memory (backups/external_1.bin)">Original boot animation&hellip;</button></div>
@@ -122,6 +126,8 @@
 <input type="file" id="anbak" accept=".bin" hidden></section>
 
 <section class="card" id="rgbcard"><div class="bar"><h2>RGB lighting</h2><span class="sp"></span><i class="rsw" id="rsw" title="Chosen colour"></i></div>
+<div class="lpv" id="lpv"><canvas id="lpcv" tabindex="0" role="img" aria-label="Lighting preview: click keys, or select it and type" title="What the lights do, drawn by the keyboard's own lighting code. Click a key, or select the picture and type."></canvas>
+<div class="bar"><small class="mut small" id="lpmsg"></small><span class="sp"></span><button type="button" class="o" id="lpsim" title="Random key presses, for effects that react to typing">Simulate typing</button></div></div>
 <form class="ctl" id="rf" onsubmit="return false">
 <div class="crow prow" title="The lights' look (effect, colours, brightness, speed, zones, colour balance; with firmware protocol 10 also the custom scene). Load shows it on the keyboard; Save keeps it there."><span>Presets <small class="mut" id="rpwhere"></small></span>
 <span class="prs"><select id="rpsel" aria-label="Preset"></select><button type="button" id="rpload">Load</button><button type="button" id="rpsave">Save as&hellip;</button><button type="button" id="rpdel" class="d">Delete</button></span></div>

@@ -336,6 +336,34 @@
   let layer = 0, sel = null, busy = false, pickTimer = null, lastDown = new Set(), manualOff = false;
   const DEMO = location.search.includes('demo');
   const say = (t, cls) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (cls ? ' ' + cls : ''); };
+  // Long reads and writes: one strip, moved under the row of the button that started them, with the text, a bar and
+  // the percentage. The result stays there until the next message of that kind. While its place is scrolled out of
+  // view the running strip sticks to the bottom of the window (class away).
+  const job = (() => {
+    const el = document.createElement('div');
+    el.className = 'job'; el.hidden = true;
+    el.innerHTML = '<div class="jobin"><div class="jobt"><span class="msg" aria-live="polite"></span><b></b></div><progress max="1"></progress></div>';
+    const box = el.firstChild, txt = box.querySelector('.msg'), pc = box.querySelector('b'), pr = box.querySelector('progress');
+    let live = false, seen = true;
+    const away = () => { el.style.minHeight = live && !seen ? el.offsetHeight + 'px' : ''; box.classList.toggle('away', live && !seen); };
+    new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; away(); }).observe(el);
+    const j = {
+      get live() { return live; },
+      say(t, cls) { txt.textContent = t || ''; txt.className = 'msg' + (cls ? ' ' + cls : ''); },
+      set(v) { pr.value = v; pc.textContent = Math.floor(v * 100) + ' %'; },
+      clear() { if (!live) { el.hidden = true; j.say(''); } },
+      // runs fn with the strip at btn; one at a time (the keyboard answers one transfer at a time)
+      async run(btn, fn) {
+        if (live) { el.scrollIntoView({ block: 'nearest' }); return; }
+        btn.closest('.bar, .crow').insertAdjacentElement('afterend', el);
+        live = true; setTimeout(away, 200); j.say(''); pr.removeAttribute('value'); pc.textContent = '';
+        el.hidden = false; el.classList.add('on'); btn.classList.add('jobbtn');
+        try { return await fn(); }
+        finally { live = false; away(); el.classList.remove('on'); btn.classList.remove('jobbtn'); el.hidden = !txt.textContent; }
+      },
+    };
+    return j;
+  })();
   const dirty = () => !!(work && saved) && (!same(work, saved) || rgbPending() || sbShown);
 
   // ------------------------------------------------------------------ keyboard picture
@@ -526,28 +554,30 @@
     $('fpinst').textContent = fpState && fpState.ok ? 'Install again' : 'Install';
     $('fpinst').disabled = busy || !fpState || !match || !!(dev && dev.viaRf);
   }
-  $('fpinst').onclick = async () => {
+  $('fpinst').onclick = () => job.run($('fpinst'), fpInstall);
+  async function fpInstall() {
     if (!fpOk() || busy) return;
     const b = FONTPACK_BIN();
     busy = true; draw();
     try {
       for (let sec = 0; sec < Math.ceil(b.length / 4096); sec++) {
-        say(`Font pack: erasing ${sec + 1} of ${Math.ceil(b.length / 4096)}…`);
+        job.set(sec / Math.ceil(b.length / 4096) * 0.2);         // erasing: about a fifth of the time
+        job.say(`Font pack: erasing ${sec + 1} of ${Math.ceil(b.length / 4096)}…`);
         const r = await dev.cmd(0x3B, [sec], SAVE_TIMEOUT); if (r[0] !== 0) throw new Error('erase refused (status ' + r[0] + ')');
       }
       for (let off = 0, k = 0; off < b.length; k++) {
         const n = Math.min(56, 256 - (off & 255), b.length - off);
-        if (!(k % 200)) say(`Font pack: writing ${Math.round(off * 100 / b.length)} %…`);
+        if (!(k % 200)) job.say('Writing the font pack…');
         const r = await dev.cmd(0x3C, [off & 255, (off >> 8) & 255, off >> 16, n, ...b.subarray(off, off + n)]);
         if (r[0] !== 0) throw new Error('write refused (status ' + r[0] + ')');
-        off += n;
+        off += n; job.set(0.2 + 0.8 * off / b.length);
       }
       const r = await dev.cmd(0x3D);
-      say(r[1] ? 'Font pack installed: the screen shows text again.' : 'The font pack was written but doesn\u2019t check out; try again.', r[1] ? 'ok' : 'bad');
-    } catch (e) { say('Font pack not installed: ' + e.message + '.', 'bad'); }
+      job.say(r[1] ? 'Font pack installed: the screen shows text again.' : 'The font pack was written but doesn\u2019t check out; try again.', r[1] ? 'ok' : 'bad');
+    } catch (e) { job.say('Font pack not installed: ' + e.message + '.', 'bad'); }
     busy = false;
     await fpCheck(); draw();
-  };
+  }
 
   // ------------------------------------------------------------------ firmware installer (Firmware card, ui/ota.js)
   // The page carries one firmware image (firmware/release/, checked by build.py with the Python flasher's rules) and
@@ -561,7 +591,7 @@
   const FW_BIN = () => { if (!fwBin) fwBin = Uint8Array.from(atob(FW_B64), (c) => c.charCodeAt(0)); return fwBin; };
   const FW_CRC = () => (FW_B64 ? M87OTA.imageCrc(FW_BIN()) : null);
   const hex8 = (v) => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
-  const fwSay = (t, cls) => { const m = $('fwmsg'); m.textContent = t || ''; m.className = 'msg' + (cls ? ' ' + cls : ''); };
+  const fwSay = (t, cls) => { if (job.live) job.say(t, cls); else job.clear(); const m = $('fwmsg'); m.textContent = t || ''; m.className = 'msg' + (cls ? ' ' + cls : ''); };
   const fwUsb = (d) => !!d && !d.viaBt && !d.viaRf && !!d.product;   // Bluetooth: Chrome gets no product name
   function fwTarget() { return fwStock || (dev && dev.d && fwUsb(dev) ? dev : null); }
   const fwLaterKey = () => hex8(ver) + '>' + FW.crc;      // "Not now" holds until the keyboard or the page changes
@@ -624,12 +654,12 @@
       + 'To go back to the original firmware later, use the maker\u2019s "M87 Firmware Update" tool.')) return;
     fwRun = true; fwStock = null; manualOff = true; fwFind.demo = DEMO ? t : null;
     if (dev) await disconnect('', true);              // keep the HID device open for the update, stop every poll
-    $('fwprog').hidden = false; $('fwprog').value = 0; draw();
-    const done = (t2, cls) => { fwRun = false; manualOff = false; $('fwprog').hidden = true; fwSay(t2, cls); draw(); };
+    draw();
+    const done = (t2, cls) => { fwRun = false; manualOff = false; fwSay(t2, cls); draw(); };
     let status;
     try {
       status = await M87OTA.run(t.d, M87OTA.reports(img), { progress: (i, n) => {
-        if (i % 30 === 0 || i === n) { $('fwprog').value = i / n; fwSay(`Installing\u2026 ${Math.floor(i * 100 / n)} %`); } } });
+        if (i % 30 === 0 || i === n) { job.set(i / n); fwSay(`Installing firmware ${FW.version}\u2026`); } } });
     } catch (e) {
       return done('The transfer stopped (' + e.message + '). The keyboard keeps the firmware it had: unplug it, plug it back in and try again.', 'bad');
     }
@@ -639,7 +669,7 @@
     const found = await fwFind(crc, 30000);
     if (!found) { fwPending = crc; return done('Installed, but the page can\u2019t see the keyboard since its restart. Click Connect to finish: the page then checks the new firmware.', 'warn'); }
     if (found.v.ver & M87OTA.SELFTEST_FAILED) return done('The new firmware runs but reports that its flash self-test failed. Put the original firmware back now with the maker\u2019s M87 Firmware Update tool.', 'bad');
-    fwRun = false; manualOff = false; $('fwprog').hidden = true;
+    fwRun = false; manualOff = false;
     fwSay(`Firmware ${FW.version} installed and checked: it runs, and its updater answers.`, 'ok');
     await connect(DEMO ? found.d : new HidDev(found.d));
     await fwFonts();
@@ -662,11 +692,11 @@
   async function fwFonts() {
     if (!(dev && fpState && !fpState.ok) || $('fpinst').disabled) return;
     fwSay(`Firmware ${FW.version} installed. Now the screen fonts\u2026`);
-    await $('fpinst').onclick();
+    await fpInstall();
     fwSay(fpState && fpState.ok ? `Done: firmware ${FW.version} and the screen fonts are installed. Your keyboard is ready.` : 'The firmware is installed, but the screen fonts didn\u2019t go in: press Install next to Font pack in the Screen card.', fpState && fpState.ok ? 'ok' : 'warn');
     $('fwcard').hidden = false;
   }
-  $('fwinst').onclick = $('fwinst2').onclick = fwInstall;
+  for (const id of ['fwinst', 'fwinst2']) $(id).onclick = () => job.run($(id), fwInstall);
   $('fwlater').onclick = () => { try { localStorage.setItem('m87.fwLater', fwLaterKey()); } catch (e) { /* no storage */ } drawFw(); };
   $('fwclose').onclick = () => { fwSay(''); drawFw(); };
 
@@ -680,12 +710,13 @@
   // and far slower through the dongle
   const anOk = () => !!(dev && info && info.proto >= 11 && info.mode && !dev.viaRf && !dev.viaBt);
   // end: source frames kept (the "Ends at" slider), so a GIF that loops back to its start can be cut short
-  const an = [0, 1, 2].map(() => ({ src: null, n: 0, d: 100, fit: 'fill', name: '', cache: null, key: '', end: 0 }));
-  const anPos = [0, 0, 0], anPaused = [false, false, false];   // preview: ms into each slot, paused
+  const an = [0, 1, 2, 3].map(() => ({ src: null, n: 0, d: 100, fit: 'fill', name: '', cache: null, key: '', end: 0 }));
+  const anPos = [0, 0, 0, 0], anPaused = [false, false, false, false];   // preview: ms into each slot, paused
   const anRestart = (s) => { anPos[s] = 0; anPaused[s] = false; };
   const anLen = (a) => (a.end >= a.src.frames.length ? a.src.total : a.src.start[a.end]);   // ms of the source used
   let anBusy = false, anTick = 0;
-  const anSay = (t, cls) => { $('anmsg').textContent = t || ''; $('anmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
+  const anSay = (t, cls) => { if (job.live) return job.say(t, cls); job.clear(); anNote(t, cls); };
+  const anNote = (t, cls) => { $('anmsg').textContent = t || ''; $('anmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // source: { frames: [ImageBitmap], start: [ms], total: ms }
@@ -798,7 +829,7 @@
         : dev.viaBt || dev.viaRf ? ['Installing animations needs the USB cable (switch on USB): over '
           + (dev.viaBt ? 'Bluetooth it takes tens of minutes' : 'the 2.4 GHz dongle it would take hours') + '. The previews work anyway.', 'warn']
         : ['', ''];
-      if (h[0] !== cur) anSay(h[0], h[1]);
+      if (h[0] !== cur) anNote(h[0], h[1]);
       anHint = h;
     }
   }
@@ -809,17 +840,18 @@
   setInterval(() => {
     if (document.hidden) return;
     anTick += 40;
-    for (const s of [0, 1, 2]) {
+    for (const s of [0, 1, 2, 3]) {
       const a = an[s], el = $('an' + s);
       const pb = el.querySelector('[data-a=play]'), pos = el.querySelector('[data-a=pos]');
       if (!a.src) { pb.textContent = 'Pause'; pos.textContent = ''; continue; }
       const fr = anFrames(s), n = fr.length;
       if (!anPaused[s]) anPos[s] += 40;
       let i = Math.floor(anPos[s] / a.d);
-      if (s === 2 && i >= n) { i = n - 1; anPaused[s] = true; anPos[s] = (n - 1) * a.d; }   // once: hold the last frame
+      const once = s === 2 || (s === 3 && a.src.once);
+      if (once && i >= n) { i = n - 1; anPaused[s] = true; anPos[s] = (n - 1) * a.d; }   // once: hold the last frame
       else i %= n;
       pb.textContent = anPaused[s] ? 'Play' : 'Pause';
-      pos.textContent = `frame ${i + 1} of ${n}` + (s === 2 && anPaused[s] && i === n - 1 ? ' (end)' : '');
+      pos.textContent = `frame ${i + 1} of ${n}` + (once && anPaused[s] && i === n - 1 ? ' (end)' : '');
       if (a.shown !== `${a.key}#${i}`) { a.shown = `${a.key}#${i}`; $('an' + s + 'cv').getContext('2d').putImageData(fr[i].img, 0, 0); }
     }
   }, 40);
@@ -829,8 +861,8 @@
     const el = $('an' + s);
     el.querySelector('[data-a=file]').onclick = () => { anPick = s; $('anfile').value = ''; $('anfile').click(); };
     el.querySelector('[data-a=clear]').onclick = () => anSet(s, null, '');
-    el.querySelector('[data-a=load]').onclick = () => anLoad(s);
-    el.querySelector('[data-a=install]').onclick = () => anInstall(s);
+    el.querySelector('[data-a=load]').onclick = (e) => job.run(e.currentTarget, () => anLoad(s));
+    el.querySelector('[data-a=install]').onclick = (e) => job.run(e.currentTarget, () => anInstall(s));
     el.querySelector('[data-a=fit]').onclick = (e) => { const b = e.target.closest('button'); if (b) { an[s].fit = b.dataset.v; anDraw(); } };
     el.querySelector('[data-a=n]').addEventListener('change', (e) => {
       const a = an[s]; if (!a.src) return;
@@ -915,7 +947,7 @@ What I want: ${want || '(describe it here)'}`;
   $('anwant').addEventListener('input', () => K.store.set('animWant', $('anwant').value));
   $('ancode').value = K.store.get('animCode', '');
   $('ancode').addEventListener('input', () => K.store.set('animCode', $('ancode').value));
-  $('anex').onclick = () => { $('ancode').value = AN_EXAMPLE; K.store.set('animCode', AN_EXAMPLE); anSay('Example code: press "Use as animation 1" or "2".'); };
+  $('anex').onclick = () => { $('ancode').value = AN_EXAMPLE; K.store.set('animCode', AN_EXAMPLE); anPreview(); };
   const anKind = () => (K.store.get('animKind', 'loop') === 'once' ? 'once' : 'loop');
   const anKindDraw = () => $('ankind').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === anKind()));
   $('ankind').onclick = (e) => { const b = e.target.closest('button'); if (b) { K.store.set('animKind', b.dataset.v); anKindDraw(); } };
@@ -935,7 +967,7 @@ What I want: ${want || '(describe it here)'}`;
   const once = typeof LOOP !== 'undefined' && LOOP === false;   // plays once: the last frame gets t = 1
   const ms = Math.max(10, Math.min(2000, Math.round(typeof FRAME_MS === 'number' ? FRAME_MS : 80)));
   const c = new OffscreenCanvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
-  postMessage({ n, ms });
+  postMessage({ n, ms, once });
   for (let f = 0; f < n; f++) {
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
     x.shadowBlur = 0; x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
@@ -955,7 +987,7 @@ What I want: ${want || '(describe it here)'}`;
       + 'w.onerror = (e) => { e.preventDefault(); parent.postMessage({ err: e.message || "the code has an error" }, "*"); };<\/script>';
     return new Promise((ok, fail) => {
       const fr = document.createElement('iframe'), frames = [];
-      let n = 0, ms = 80;
+      let n = 0, ms = 80, once = false;
       fr.sandbox = 'allow-scripts'; fr.hidden = true; fr.srcdoc = doc;
       const stop = (e, v) => { clearTimeout(timer); removeEventListener('message', onMsg); fr.remove(); e ? fail(e) : ok(v); };
       const timer = setTimeout(() => stop(new Error('it took longer than 20 s (an endless loop?)')), 20000);
@@ -963,7 +995,7 @@ What I want: ${want || '(describe it here)'}`;
         if (ev.source !== fr.contentWindow) return;
         const m = ev.data || {};
         if (m.err) return stop(new Error(String(m.err)));
-        if (m.n) { n = clampN(m.n | 0, 1, AMAX); ms = clampN(m.ms | 0, 10, 2000); return; }
+        if (m.n) { n = clampN(m.n | 0, 1, AMAX); ms = clampN(m.ms | 0, 10, 2000); once = m.once === true; return; }
         if (m.data) {
           if (!(m.data instanceof ArrayBuffer) || m.data.byteLength !== AW * AH * 4 || frames.length >= n) return stop(new Error('unexpected output'));
           frames.push(createImageBitmap(new ImageData(new Uint8ClampedArray(m.data), AW, AH)));
@@ -972,20 +1004,40 @@ What I want: ${want || '(describe it here)'}`;
         if (m.done) {
           const bm = await Promise.all(frames);
           if (!n || bm.length !== n) return stop(new Error('unexpected output'));
-          stop(null, { frames: bm, start: bm.map((_, i) => i * ms), total: n * ms });
+          stop(null, { frames: bm, start: bm.map((_, i) => i * ms), total: n * ms, once });
         }
       };
       addEventListener('message', onMsg);
       document.body.appendChild(fr);
     });
   }
+  // the preview under the code box: no slot involved; "Use as" takes the frames it already drew
+  const aiSay = (t, cls) => { $('anaimsg').textContent = t || ''; $('anaimsg').className = 'msg' + (cls ? ' ' + cls : ''); };
+  let aiCode = null, aiTry = 0;                          // the code the preview shows; the latest try
+  async function anPreview() {                           // -> the drawn source, or null
+    const code = $('ancode').value.trim(), a = an[3], my = ++aiTry;
+    if (!code) { aiSay('Paste the code from your AI first (or press Example).', 'warn'); return null; }
+    if (code === aiCode && a.src) { anRestart(3); return a.src; }
+    aiSay('Drawing the frames…');
+    try {
+      const src = await anRun(code);
+      if (my !== aiTry) return null;                     // newer code is being drawn
+      a.src = src; a.key = ''; a.n = a.end = src.frames.length; a.d = anSpeed(a); a.shown = '';
+      aiCode = code; anRestart(3); $('an3').hidden = false;
+      aiSay(`${a.n} frame${a.n > 1 ? 's' : ''} at ${a.d} ms, ${src.once ? 'plays once' : 'loops'}. Only a preview so far: Use as\u2026 puts it in a slot.`, 'ok');
+      return src;
+    } catch (e) { if (my === aiTry) aiSay('The code didn\u2019t run: ' + e.message + (a.src ? '. The preview still shows the last code that did.' : ''), 'bad'); return null; }
+  }
+  $('anprev').onclick = anPreview;
+  $('ancode').addEventListener('paste', () => setTimeout(anPreview, 0));
+  $('an3').querySelector('[data-a=play]').onclick = () => { if (!an[3].src) return;
+    if (anPaused[3] && an[3].src.once && anPos[3] >= (an[3].n - 1) * an[3].d) anRestart(3); else anPaused[3] = !anPaused[3]; };
+  $('an3').querySelector('[data-a=restart]').onclick = () => anRestart(3);
   for (const s of [0, 1, 2]) $('anrun' + s).onclick = async () => {
-    const code = $('ancode').value.trim();
-    if (!code) { anSay('Paste the code from your AI first (or press Example).', 'warn'); return; }
-    anSay('Drawing the frames…');
-    try { anSet(s, await anRun(code), 'AI code');
-      anSay(`${s === 2 ? 'Boot animation' : 'Animation ' + (s + 1)}: ${an[s].n} frame${an[s].n > 1 ? 's' : ''} at ${an[s].d} ms.`, 'ok'); }
-    catch (e) { anSay('The code didn’t run: ' + e.message, 'bad'); }
+    const src = await anPreview();
+    if (!src) return;
+    anSet(s, src, 'AI code');
+    aiSay(`${s === 2 ? 'Boot animation' : 'Animation ' + (s + 1)}: ${an[s].n} frame${an[s].n > 1 ? 's' : ''} at ${an[s].d} ms. Install on keyboard (above) sends it.`, 'ok');
   };
 
   // ---- installing: erase + write each block, check its CRC on the keyboard, then the header (counts and speeds)
@@ -1001,7 +1053,7 @@ What I want: ${want || '(describe it here)'}`;
   }
   async function anWrite(frames, first, end) {          // end: the 0x37 payload
     const total = frames.length;
-    $('anprog').hidden = false; $('anprog').value = 0;
+    job.set(0);
     await anCmd(0x32, [total], 'start');                // the keyboard shows "ANIMATION k/total" meanwhile
     try {
       for (let i = 0; i < total; i++) {
@@ -1019,7 +1071,7 @@ What I want: ${want || '(describe it here)'}`;
               else await dev.send(0x38, body);                     // streamed at the USB pace; the CRC checks it
             }
             off += n;
-            $('anprog').value = (i + off / fr.length) / total;
+            job.set((i + off / fr.length) / total);
           }
           const r = await anCmd(0x36, [a & 255, (a >> 8) & 255, a >> 16, fr.length & 255, (fr.length >> 8) & 255, fr.length >> 16], 'checking');
           if (u32(r, 1) === crc32(fr)) break;
@@ -1030,7 +1082,7 @@ What I want: ${want || '(describe it here)'}`;
     } catch (e) {
       try { await dev.cmd(0x37, [0, 0, 100, 0, 100, 0, 0]); } catch (e2) { /* the keyboard goes back by itself after 15 s */ }
       throw e;
-    } finally { $('anprog').hidden = true; }
+    }
   }
   // ---- installing one slot; the keyboard keeps the other two. Animation 2 sits right after animation 1's frames
   // (lcd_core.c: block 0x3B + n1), so a new animation 1 with another frame count moves animation 2: it is read back
@@ -1063,11 +1115,10 @@ What I want: ${want || '(describe it here)'}`;
     try {
       const frames = [...fr];
       if (move) {
-        $('anprog').hidden = false;
         for (let i = 0; i < move; i++) {
           anSay(`Keeping animation 2: reading frame ${i + 1} of ${move}…`);
           frames.push(await dev.readExt((ABASE + n1 + i) * ABLK, AFRAME));
-          $('anprog').value = (i + 1) / move;
+          job.set((i + 1) / move);
         }
       }
       const r = await anWrite(frames, first, end);
@@ -1077,7 +1128,7 @@ What I want: ${want || '(describe it here)'}`;
         : `animation 1 has ${r[1]} frames, animation 2 ${r[2]} (Fn+End / Fn+Home)`) + '.'
         + (dl && s < 2 ? ` Note: Frame delay in the Screen card is ${dl} ms and overrides their own speeds; set it to 0 to use them.` : ''), 'ok');
     } catch (e) { anSay('Not installed: ' + e.message + '.', 'bad'); }
-    $('anprog').hidden = true; anBusy = false; anDraw();
+    anBusy = false; anDraw();
   }
   // ---- memory backups: read-only (dump.h 0x11 / 0x12), USB only, our firmware only (stock has no read-back).
   // Screen memory = what "Factory animations…" reads (backups/external_1.bin); keyboard memory = the keyboard's own
@@ -1100,7 +1151,7 @@ What I want: ${want || '(describe it here)'}`;
     const out = new Uint8Array(m.size), part = 0x10000;
     try {
       for (let a = 0; a < m.size; a += part) {
-        tell(`Backing up the ${m.name}\u2026 ${Math.floor(a * 100 / m.size)} %`);
+        tell(`Backing up the ${m.name}\u2026`); job.set(a / m.size);
         out.set(await dev[m.read](a, part), a);
       }
       const file = `${m.file}-${K.fileStamp()}.bin`;
@@ -1111,10 +1162,10 @@ What I want: ${want || '(describe it here)'}`;
     } catch (e) { tell(`The ${m.name} backup stopped: ${e.message}. Nothing was changed on the keyboard; try again.`, 'bad'); return false; }
     finally { bkBusy = anBusy = false; anDraw(); }
   }
-  const bkSay = (t, cls) => { $('bkmsg').textContent = t || ''; $('bkmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
-  $('bkkb').onclick = () => memBackup('keyboard', bkSay);
-  $('bkscr').onclick = () => memBackup('screen', bkSay);
-  $('anbk').onclick = () => memBackup('screen', anSay);
+  const bkSay = (t, cls) => { if (job.live) return job.say(t, cls); $('bkmsg').textContent = t || ''; $('bkmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
+  $('bkkb').onclick = () => job.run($('bkkb'), () => memBackup('keyboard', bkSay));
+  $('bkscr').onclick = () => job.run($('bkscr'), () => memBackup('screen', bkSay));
+  $('anbk').onclick = () => job.run($('anbk'), () => memBackup('screen', anSay));
   function bkDraw() {
     const why = !dev ? 'Connect the keyboard first' : !bkOk() ? 'USB only: connect with the cable (switch on USB)' : '';
     for (const [id, kind] of [['bkkb', 'keyboard'], ['bkscr', 'screen'], ['anbk', 'screen']]) {
@@ -1147,7 +1198,7 @@ What I want: ${want || '(describe it here)'}`;
     if (!n) { anSay(`${AN_NAME[s]} on the keyboard is empty.`, 'warn'); return; }
     if (an[s].src && !confirm(`Read ${AN_NAME[s].toLowerCase()} from the keyboard (${n} frames, about ${Math.max(1, Math.round(n * 1.3))} s; `
       + `keys don't type while a frame is read)? What this slot has now (${an[s].name}) is replaced.`)) return;
-    anBusy = true; anDraw(); $('anprog').hidden = false; $('anprog').value = 0;
+    anBusy = true; anDraw();
     try {
       const frames = [], raw = new Map();
       for (let i = 0; i < n; i++) {
@@ -1155,19 +1206,18 @@ What I want: ${want || '(describe it here)'}`;
         const r = await dev.readExt((first + i) * ABLK, AFRAME);
         const bmp = await createImageBitmap(rgb565ToImage(r));
         raw.set(bmp, r); frames.push(bmp);
-        $('anprog').value = (i + 1) / n;
+        job.set((i + 1) / n);
       }
       an[s].src = { frames, start: frames.map((_, i) => i * d), total: n * d, exact: true, raw };
       an[s].name = 'on the keyboard'; an[s].n = n; an[s].d = d; an[s].key = ''; an[s].end = n; anRestart(s);
       anSay(`${AN_NAME[s]}: loaded from the keyboard, ${n} frames at ${d} ms.`, 'ok');
     } catch (e) { anSay('Not loaded: ' + e.message + '.', 'bad'); }
-    $('anprog').hidden = true; anBusy = false; anDraw();
+    anBusy = false; anDraw();
   }
   $('anfac').onclick = () => { if (anOk() && !anBusy) { anFacBoot = false; $('anbak').value = ''; $('anbak').click(); } };
   $('anfacb').onclick = () => { if (anOk() && !anBusy) { anFacBoot = true; $('anbak').value = ''; $('anbak').click(); } };
-  $('anbak').onchange = async () => {
-    const f = $('anbak').files[0];
-    if (!f) return;
+  $('anbak').onchange = () => { const f = $('anbak').files[0]; if (f) job.run($(anFacBoot ? 'anfacb' : 'anfac'), () => anFactory(f)); };
+  async function anFactory(f) {
     if (f.size !== 0x800000) { anSay(`${f.name} isn't a backup of the screen memory (that is 8 MB: backups/external_1.bin).`, 'bad'); return; }
     const all = new Uint8Array(await f.arrayBuffer()), frames = [], first = anFacBoot ? BBASE : ABASE, count = anFacBoot ? BMAX : AMAX;
     for (let i = 0; i < count; i++) frames.push(all.subarray((first + i) * ABLK, (first + i) * ABLK + AFRAME));
@@ -1178,7 +1228,7 @@ What I want: ${want || '(describe it here)'}`;
     try { await anWrite(frames, first, [0xFF, 0, 0, 0, 0, 0, anFacBoot ? 3 : 1]); anSay(`The ${what} ${anFacBoot ? 'is' : 'are'} back${anFacBoot ? ' (it just played once)' : ''}.`, 'ok'); }
     catch (e) { anSay('Not finished: ' + e.message + '.', 'bad'); }
     anBusy = false; anDraw();
-  };
+  }
   anDraw();
 
   // ------------------------------------------------------------------ RGB card (firmware v0.8, settings protocol 5)
@@ -1551,7 +1601,7 @@ What I want: ${want || '(describe it here)'}`;
     const bar = where === 'afterend' ? anchor.nextElementSibling : anchor.lastElementChild;
     const [sv, cn] = bar.querySelectorAll('button'), m = bar.querySelector('.smsg');
     const note = (t, cls) => { m.textContent = t; m.className = 'smsg ' + (cls || 'mut'); };
-    sv.onclick = async () => { const ok = await saveSec(names); note(ok ? 'Saved.' : $('msg').textContent, ok ? 'ok' : 'bad'); };
+    sv.onclick = async () => { note('Saving…'); const ok = await saveSec(names); note(ok ? 'Saved.' : $('msg').textContent, ok ? 'ok' : 'bad'); };
     cn.onclick = async () => { await cancel(); note('Changes undone.'); draw(); };
     secBars.push({ draw: () => { const d = names.some(secDirty); sv.disabled = !dev || busy || !d; cn.disabled = busy || !d; if (d && m.classList.contains('ok')) note(''); } });
   }
@@ -2035,6 +2085,7 @@ ${want || '(describe the lighting here)'}`;
     for (let i = 0; i < 60 && (rgbBusy || rgbAgain); i++) await new Promise((r) => setTimeout(r, 50));   // the setting first
     try {
       const r = await dev.cmd(0x2E);
+      if (r[0] === 0) lightIntro(u16(r, 1));
       introSay(r[0] === 0 ? `Playing on the keyboard (${(u16(r, 1) / 1000).toFixed(1)} s).`
         : r[0] === 2 ? 'Nothing to play: choose what plays, and turn the lights on.' : 'Not in safe mode.', r[0] ? 'bad' : 'ok');
     } catch (e) { introSay('Not played: ' + e.message + '.', 'bad'); }
@@ -2063,10 +2114,10 @@ ${want || '(describe the lighting here)'}`;
   };
   $('rscfrom').onchange = (e) => {                     // a built-in effect as a scene, from this card's settings
     const v = e.target.value; e.target.value = '';
-    if (v === '' || !work) return;
-    const r = work.slice(RGB_OFF, RGB_OFF + 25), names = ['Solid', 'Breathe', 'Wave', 'Spiral', 'Reactive', 'Ripple', 'Stars'];
+    if (v === '') return;
+    const [r, r2] = lightBytes(), names = ['Solid', 'Breathe', 'Wave', 'Spiral', 'Reactive', 'Ripple', 'Stars'];
     r[2] = +v;
-    const sc = decompileScene(builtinScene(r, work.slice(R2, R2 + 64)));
+    const sc = decompileScene(builtinScene(r, r2));
     sc.name = names[+v] + ' built-in';
     $('rsctext').value = JSON.stringify(sc, null, 1);
     sceneSay(`${names[+v]} with this card's colours and zones, as a scene: it looks exactly like the built-in effect. Change anything, then Show on keyboard.`);
@@ -2087,14 +2138,108 @@ ${want || '(describe the lighting here)'}`;
     + '<br>Ranges: <code>F1-F4</code>, <code>1-5</code>, <code>A-F</code> (alphabetical), <code>Q-P</code> (along a row).';
   let sceneShownFor = -1;
   function drawScene() {
-    const on = !!(work && rgbOk() && rgbGet(work, 'effect') === 7 && info && info.proto >= 9);
-    $('rscene').hidden = !on;
+    const on = !!(work && rgbOk() && rgbGet(work, 'effect') === 7 && info && info.proto >= 9), off = !work;
+    $('rscene').hidden = !on && !off;                    // no keyboard: the editor and the preview work anyway
+    if (off && !$('rsctext').value) $('rsctext').value = JSON.stringify(SCENE_EXAMPLE, null, 1);
+    for (const id of ['rscshow', 'rscsave', 'rscload']) $(id).disabled = busy || !sceneOk();
+    $('rscnum').querySelectorAll('button').forEach((b) => { b.disabled = !on || busy; });
     if (!on) { sceneShownFor = -1; return; }
     const k = work[SCENE_OFF] & 3;
-    $('rscnum').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', +b.dataset.v === k); b.disabled = busy; });
-    for (const id of ['rscshow', 'rscsave', 'rscload']) $(id).disabled = busy || !sceneOk();
+    $('rscnum').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', +b.dataset.v === k); });
     if (sceneShownFor !== k && sceneOk()) { sceneShownFor = k; sceneLoad(); }
   }
+
+  // ------------------------------------------------------------------ lighting preview
+  // The keyboard's own lighting code (firmware/src/rgb_core.c built to ui/rgb.wasm, webui/rgb/) draws the card's
+  // settings; with Custom, the scene in the editor, before it is sent anywhere. Colour balance is left out: it corrects
+  // the LEDs' bluish white, not a monitor's. LED levels are linear, the screen's aren't, hence the gamma.
+  const RGBWASM_B64 = /*RGBWASM*/'';
+  const EDIT_SCENE = 4;                                  // rgb_wasm.c: scenes 0-3 the keyboard's, 4 the editor's
+  let lp = null, lpText = null, lpSim = false, lpNext = 0, lpSeen = false, lpLast = 0;
+  function lightBytes() {                                // [kb_rgb_t, kb_rgb2_t] as the card shows them, or the defaults
+    const r = Uint8Array.from(RGB_DEF), r2 = new Uint8Array(64); r2.set(R2_DEF);
+    if (rgbOk()) { r.set(work.subarray(RGB_OFF, RGB_OFF + 25)); if (work.length >= R2 + 64) r2.set(work.subarray(R2, R2 + 64)); }
+    return [r, r2];
+  }
+  const lpNote = (t, cls) => { const m = $('lpmsg'); if (m.textContent !== t) m.textContent = m.title = t; m.className = 'mut small' + (cls ? ' ' + cls : ''); };
+  function lpScene(idx, b) { lp.mem(lp.x.lp_scene(), 224).set(b); return lp.x.lp_scene_set(idx) < 0; }
+  async function lightIntro(ms) {                        // the start-up lighting, together with the keyboard
+    if (!lp) return;
+    const kind = work[INTRO_OFF];
+    try { if (kind >= 1 && kind <= 4) lpScene(kind - 1, await sceneRead(kind - 1)); } catch (e) { return; }
+    lp.x.lp_intro(performance.now() >>> 0, ms);
+  }
+  const GAMMA = Uint8Array.from({ length: 256 }, (_, v) => Math.round(255 * Math.pow(v / 255, 1 / 2.2)));
+  const lpX = (u) => u + 0.6, LPW = KW + 1.2, LPH = KH + 0.3;                                   // key units: room for the edge lights
+  function lpDraw() {
+    const cv = $('lpcv'), w = Math.round(cv.clientWidth * devicePixelRatio), h = Math.round(w * LPH / LPW);
+    if (!w) return;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const c = cv.getContext('2d'), u = w / LPW, px = lp.mem(lp.x.lp_px(), 312), xs = lp.mem(lp.x.lp_x(), 104), ys = lp.mem(lp.x.lp_y(), 104);
+    const col = (i) => [GAMMA[px[3 * i]], GAMMA[px[3 * i + 1]], GAMMA[px[3 * i + 2]]];
+    const box = (x, y, bw, bh, rad, fill) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x * u, y * u, bw * u, bh * u, rad * u); c.fill(); };
+    c.clearRect(0, 0, w, h);
+    box(0, 0, LPW, LPH, 0.25, '#0b0c0f');
+    box(lpX(15.25), 0.15, 2.05, 0.95, 0.1, '#1a1c21');                                         // the screen
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const k of LAY) {
+      const led = KEYLED[k.idx]; if (led === undefined || led === 255) continue;
+      const [r, g, b] = col(led), code = DEFAULTS[k.idx], name = SHORT[code] || HID[code] || (led in LEDNAME ? LEDNAME[led] : '');
+      box(lpX(k.x) + 0.04, k.y + 0.19, k.w - 0.08, 0.92, 0.12, `rgb(${Math.max(r, 24)},${Math.max(g, 26)},${Math.max(b, 31)})`);
+      c.fillStyle = 0.3 * r + 0.59 * g + 0.11 * b > 125 ? '#000b' : '#fffb';
+      c.font = `${u * (name.length > 3 ? 0.24 : 0.34)}px sans-serif`;
+      c.fillText(name, (lpX(k.x) + k.w / 2) * u, (k.y + 0.66) * u, (k.w - 0.16) * u);
+    }
+    for (let i = 84; i < 103; i++) {                     // edge lights and the middle strip
+      const [r, g, b] = col(i), strip = i < 89, x = xs[i] / 4 - 0.5, y = ys[i] / 4 + 0.15;
+      box(strip ? lpX(x) - 0.2 : x < 1 ? 0.12 : LPW - 0.36, strip ? y - 0.12 : y - 0.36, strip ? 0.4 : 0.24, strip ? 0.24 : 0.72, 0.1,
+        `rgb(${Math.max(r, 24)},${Math.max(g, 26)},${Math.max(b, 31)})`);
+    }
+  }
+  function lpTick(t) {
+    requestAnimationFrame(lpTick);
+    if (!lpSeen || t - lpLast < 30) return;
+    lpLast = t;
+    const [r, r2] = lightBytes(), offline = !rgbOk(), text = $('rsctext').value;
+    if (offline) r[2] = 7;
+    r.fill(0, 22, 25);
+    if (r[2] === 7) {
+      r2[7] = EDIT_SCENE;
+      if (text !== lpText) {
+        lpText = text;
+        try { lpScene(EDIT_SCENE, compileScene(text)); lpNote(`The scene in the editor${offline ? '' : ', not sent to the keyboard until you press Show or Save'}.`); }
+        catch (e) { lpNote(`Still the last scene that worked: ${e.message}.`, 'bad'); }
+      }
+    } else { lpText = null; lpNote('This card\u2019s settings.'); }
+    if (!(r[1] & 1)) lpNote('The lights are off.');
+    lp.mem(lp.x.lp_rgb(), 25).set(r); lp.mem(lp.x.lp_rgb2(), 64).set(r2);
+    const now = performance.now() >>> 0;
+    if (lpSim && t > lpNext) { lpNext = t + 70 + Math.random() * 150; lpPress(AREAS.typing[Math.floor(Math.random() * AREAS.typing.length)]); }
+    lp.x.lp_frame(now); lpDraw();
+  }
+  const lpPress = (led) => { if (lp && KEYPOS[led]) lp.x.lp_press(KEYPOS[led].idx, performance.now() >>> 0); };
+  $('lpsim').onclick = () => { lpSim = !lpSim; $('lpsim').textContent = lpSim ? 'Stop typing' : 'Simulate typing'; };
+  $('lpcv').onpointerdown = (e) => {
+    const b = $('lpcv').getBoundingClientRect(), x = (e.clientX - b.left) / b.width * LPW - 0.6, y = (e.clientY - b.top) / b.height * LPH - 0.15;
+    const k = LAY.find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + 1);
+    if (k) lpPress(KEYLED[k.idx]);
+  };
+  $('lpcv').onkeydown = (e) => {                         // typing while the picture is selected
+    if (e.key === 'Tab' || e.repeat || e.ctrlKey || e.metaKey) return;
+    const n = e.code.replace(/^(Key|Digit)/, '').replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, (_, m, s) => s + ({ Control: 'ctrl', Meta: 'win' }[m] || m))
+      .replace(/^Bracket(Left|Right)$/, (_, s) => (s === 'Left' ? '[' : ']')).replace(/^Backquote$/, '`');
+    const led = named(n); if (led) { lpPress(led[0]); e.preventDefault(); }
+  };
+  (async () => {
+    try {
+      const bin = Uint8Array.from(atob(RGBWASM_B64), (c) => c.charCodeAt(0));
+      const { instance } = await WebAssembly.instantiate(bin, {}), x = instance.exports;
+      if (x._initialize) x._initialize();
+      lp = { x, mem: (p, n) => new Uint8Array(x.memory.buffer, p, n) };
+      new IntersectionObserver((e) => { lpSeen = e[e.length - 1].isIntersecting; }).observe($('lpcv'));
+      requestAnimationFrame(lpTick);
+    } catch (e) { $('lpv').hidden = true; console.error('lighting preview:', e); }
+  })();
 
   // ------------------------------------------------------------------ Fn shortcut table
   function drawFn() {
