@@ -206,10 +206,9 @@ linear-gradient(to bottom,rgba(255,255,255,.07) 1px,transparent 1px);background-
 .sbinsp select,.sbinsp input[type=text]{height:28px}
 .sbinsp input[type=text]{width:13em;text-transform:uppercase;font-family:var(--mono,monospace)}
 .sbinsp .sw2{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-3px}
-.sbcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px;margin:4px 0 8px}
+.sbcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px 10px;margin:4px 0 8px}
 .sbcols label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden}
 .sbcols input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;flex:none}
-@media (max-width:600px){.sbcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sbclock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
 .sbclock #sbtime{font-family:var(--mono,monospace);min-width:14em}
 .sbclock button{margin:0}
@@ -311,7 +310,9 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 .kb .k.longk{padding:0;font-size:clamp(5px,calc(var(--u) * .27),12px);letter-spacing:-.02em}
 #openhelpCode{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;font:12px/1.4 ui-monospace,Consolas,monospace}
 @media (max-width:600px){.ctl .crow.prow{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:600px){.kb .k:not(.longk):not(.knob){padding:0;font-size:max(6px,calc(var(--u) * .36));letter-spacing:-.02em}}</style></head><body>
+@media (max-width:600px){.kb .k:not(.longk):not(.knob){padding:0;font-size:max(6px,calc(var(--u) * .36));letter-spacing:-.02em}}
+@media (max-width:600px){.ctl .seg:not(.wrap) button{padding:4px 1px;min-width:0}#spage button{font-size:13px}}
+@media (max-width:420px){#ktcard .ctl .crow{grid-template-columns:minmax(0,1fr)}}</style></head><body>
 <main class="cols top" style="--rows:3">
 <header><div><h1 id="name">M87 keyboard</h1><div class="mut" id="sub">Not connected</div></div>
 <div class="hright"><span id="link" class="pill">Not connected</span><span id="st" class="pill">No settings</span>
