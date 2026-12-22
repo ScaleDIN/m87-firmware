@@ -56,7 +56,7 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   each of the 8 colours. The preview is the keyboard's own renderer (`ui/screen.js`, a copy of
   `firmware/src/lcd_status.c`, fonts from `ui/fonts.js`), so it shows the keyboard's pixels, with the keyboard's live
   state (lock lights, connection, battery, signal, WPM, keys today; command 0x2D, once a second). **Cancel** puts the
-  saved layout back, **Show on keyboard** sends it without saving, **Save to keyboard** stores it. **Keyboard clock**:
+  saved layout back, **Show on keyboard** sends it without saving, **Save** stores it. **Keyboard clock**:
   the time the keyboard keeps, **Set from this computer**, and (on by default) setting it each time the page connects.
 - **Animations**: the two animation pages and the boot animation from GIFs, animated WebP / PNG or a picture (the two
   animations share 69 frames, the boot animation has 50; a longer GIF is thinned out evenly and keeps its length), fill
@@ -96,7 +96,7 @@ Settings live in the keyboard, so a computer that can't run the page doesn't nee
   switches n-key rollover (on by default) off and back on; a BIOS always gets 6 keys. **Computer**: Windows or Mac
   (Alt and the Windows key swap places; Fn+Tab on the keyboard). **Windows key**: Works or Locked (Windows mode only;
   Fn+Left Win on the keyboard; firmware protocol 20), and the WIN widget on the screen shows a padlock while locked.
-- **Save to keyboard** (each card) sends its part, the keyboard checks it (CRC and every value) and stores it in its
+- **Save** (each card) sends its part, the keyboard checks it (CRC and every value) and stores it in its
   own flash (0xE0000), then the page reads it back. **Reset all to stock** = the shortcut sheet
   ([../docs/STOCK_SHORTCUTS.md](../docs/STOCK_SHORTCUTS.md)); on the keyboard itself, hold Fn+Esc for 3 s.
 - **Fn shortcuts** lists the Fn layer; **Backup** saves / loads everything as a file, and
@@ -133,3 +133,7 @@ the keyboard. The protocol is described in `firmware/src/kb_cfg.h`.
 
 Console checks (open the page, then in DevTools): `M87parity()` (renderer vs. firmware cases from
 `firmware/host/check_parity.py`), `M87sceneCheck()` (scenes), `await M87otaCheck()` (installer).
+
+**When something fails.** If the browser lists the keyboard but can't open it, a card at the top explains why for that
+system (ChromeOS, Linux with the udev command, or another program using it). If AI-written animation code or a lighting
+scene has an error, **Copy fix request** copies the error, the AI's answer and the full instructions to paste back.

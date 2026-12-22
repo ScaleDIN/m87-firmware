@@ -41,6 +41,14 @@ or Linux.
 update channel, because it shares a USB interface with the keyboard and mouse input. Once this firmware is on, the
 settings page and updates should work from a Chromebook over the cable, but probably not over Bluetooth (not tested yet).
 
+**Linux:** most systems keep web pages away from keyboards until you allow it (not tested yet). If the page can't open the
+keyboard, run this once, then plug the keyboard in again. It lets programs you run talk to the keyboard directly,
+which includes reading its keys.
+
+```
+printf '%s\n' 'KERNEL=="hidraw*", ATTRS{idVendor}=="320f", ATTRS{idProduct}=="5055", TAG+="uaccess"' 'KERNEL=="hidraw*", KERNELS=="0005:320F:5055.*", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-m87.rules && sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
 **Which keyboards:** the page installs only onto the original firmware **v1.0.0.7** (the one the maker's
 *M87 Firmware Update* tool ships). It has been tested on one keyboard so far. A keyboard with another original
 version is refused rather than guessed at: please open an issue with what the page says.

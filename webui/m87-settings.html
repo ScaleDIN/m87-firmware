@@ -307,7 +307,11 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 .lpv .bar{margin-top:6px;align-items:center;flex-wrap:nowrap}.lpv small{flex:1;min-width:0;height:2.7em;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lpv small.bad{color:var(--bad)}.lpv button{flex:none}
 @media (min-height:700px){#rgbcard{overflow:visible}.lpv{position:sticky;top:0;z-index:3}}
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}
-.jobt .msg{min-height:0}</style></head><body>
+.jobt .msg{min-height:0}
+.kb .k.longk{padding:0;font-size:clamp(5px,calc(var(--u) * .27),12px);letter-spacing:-.02em}
+#openhelpCode{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;font:12px/1.4 ui-monospace,Consolas,monospace}
+@media (max-width:600px){.ctl .crow.prow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.kb .k:not(.longk):not(.knob){padding:0;font-size:max(6px,calc(var(--u) * .36));letter-spacing:-.02em}}</style></head><body>
 <main class="cols top" style="--rows:3">
 <header><div><h1 id="name">M87 keyboard</h1><div class="mut" id="sub">Not connected</div></div>
 <div class="hright"><span id="link" class="pill">Not connected</span><span id="st" class="pill">No settings</span>
@@ -318,6 +322,11 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 <section class="card nohid" id="nohid" hidden><h2 id="nohidT">This browser can't connect to the keyboard</h2>
 <p id="nohidP">Firefox and Safari don't have WebHID, the USB access this page needs. Open this same file in <b>Chrome</b> or <b>Edge</b> (or another Chromium browser) on a computer. Nothing needs installing.</p>
 <p class="note">To look around without a keyboard: <a href="?demo">open the demo</a>.</p></section>
+
+<section class="card nohid" id="openhelp" hidden><h2>The keyboard couldn't be opened</h2>
+<p id="openhelpP"></p>
+<div id="openhelpCmd"><pre id="openhelpCode"></pre><button type="button" id="openhelpCopy">Copy</button></div>
+<p class="note" id="openhelpE"></p></section>
 
 <section class="card fwcard" id="fwcard" hidden><h2 id="fwh">Install the M87 firmware</h2>
 <p id="fwlead"></p>
@@ -419,7 +428,7 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 <div class="bar"><span class="seg" id="ankind"><button type="button" data-v="loop" title="For animations 1 and 2: the last frame flows back into the first">Loops</button><button type="button" data-v="once" title="For the boot animation: it builds up to a final picture and stays there, never back to the start">Plays once</button></span>
 <button type="button" id="anai" title="Copies your request plus the drawing format; paste it into ChatGPT, Claude or any AI, then paste its code below">Copy AI prompt</button><span class="mut">then paste its reply below</span></div>
 <textarea id="ancode" rows="10" spellcheck="false" aria-label="Animation code from your AI" placeholder="const FRAMES = 40; const FRAME_MS = 80; function draw(ctx, f, n, t) { ... }"></textarea>
-<div class="bar"><button type="button" id="anprev" title="Play it here; nothing goes into a slot or to the keyboard. Pasting code does this by itself">Preview</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
+<div class="bar"><button type="button" id="anprev" title="Play it here; nothing goes into a slot or to the keyboard. Pasting code does this by itself">Preview</button><button type="button" id="anfix" hidden title="Copies the error, the code and the instructions, for your AI to correct it">Copy fix request</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
 <div id="an3" class="anpv" hidden><canvas id="an3cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
 <div class="bar anplay"><button type="button" class="o" data-a="play">Pause</button><button type="button" class="o" data-a="restart">Restart</button><span class="sp"></span><small class="mut" data-a="pos"></small></div></div>
 <div class="bar"><button type="button" id="anrun0" class="o">Use as animation 1</button><button type="button" id="anrun1" class="o">Use as animation 2</button><button type="button" id="anrun2" class="o">Use as boot animation</button></div>
@@ -435,7 +444,7 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 
 <section class="card" id="rgbcard"><div class="bar"><h2>RGB lighting</h2><span class="sp"></span><i class="rsw" id="rsw" title="Chosen colour"></i></div>
 <div class="lpv" id="lpv"><canvas id="lpcv" tabindex="0" role="img" aria-label="Lighting preview: click keys, or select it and type" title="What the lights do, drawn by the keyboard's own lighting code. Click a key, or select the picture and type."></canvas>
-<div class="bar"><small class="mut small" id="lpmsg"></small><span class="sp"></span><button type="button" class="o" id="lpsim" title="Random key presses, for effects that react to typing">Simulate typing</button></div></div>
+<div class="bar"><small class="mut small" id="lpmsg"></small><span class="sp"></span><button type="button" id="lpfix" hidden title="Copies the error, the scene and the instructions, for your AI to correct it">Copy fix request</button><button type="button" class="o" id="lpsim" title="Random key presses, for effects that react to typing">Simulate typing</button></div></div>
 <form class="ctl" id="rf" onsubmit="return false">
 <div class="crow prow" title="The lights' look (effect, colours, brightness, speed, zones, colour balance; with firmware protocol 10 also the custom scene). Load shows it on the keyboard; Save keeps it there."><span>Presets <small class="mut" id="rpwhere"></small></span>
 <span class="prs"><select id="rpsel" aria-label="Preset"></select><button type="button" id="rpload">Load</button><button type="button" id="rpsave">Save as&hellip;</button><button type="button" id="rpdel" class="d">Delete</button></span></div>
@@ -491,11 +500,11 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 <section class="card" id="ktcard"><div class="bar"><h2>Key test</h2><span class="sp"></span>
 <button type="button" id="ktReset" title="Start counting again">Reset</button></div>
 <div class="ctl">
-<div class="crow" title="All keys: the computer gets every key you hold (n-key rollover). 6 keys: the classic limit, for a PC, KVM switch or game that has trouble with NKRO. A BIOS always gets 6 keys. Press Save to keyboard after changing it."><span>Keys sent at once</span>
+<div class="crow" title="All keys: the computer gets every key you hold (n-key rollover). 6 keys: the classic limit, for a PC, KVM switch or game that has trouble with NKRO. A BIOS always gets 6 keys. Press Save after changing it."><span>Keys sent at once</span>
 <span class="seg" id="nkro"><button type="button" data-v="0">All keys (NKRO)</button><button type="button" data-v="1">6 keys</button></span></div>
-<div class="crow" title="Mac: Alt and the Windows key swap places, so they act as Option and Cmd. Fn+Tab on the keyboard switches it too. Press Save to keyboard after changing it here."><span>Computer</span>
+<div class="crow" title="Mac: Alt and the Windows key swap places, so they act as Option and Cmd. Fn+Tab on the keyboard switches it too. Press Save after changing it here."><span>Computer</span>
 <span class="seg" id="osmode"><button type="button" data-v="0">Windows</button><button type="button" data-v="1">Mac</button></span></div>
-<div class="crow" title="Locked: the Windows key does nothing (Windows mode only), so a stray press doesn't leave a full-screen game. Fn+Left Win on the keyboard switches it too, and the WIN widget on the screen shows a padlock. Press Save to keyboard after changing it here."><span>Windows key</span>
+<div class="crow" title="Locked: the Windows key does nothing (Windows mode only), so a stray press doesn't leave a full-screen game. Fn+Left Win on the keyboard switches it too, and the WIN widget on the screen shows a padlock. Press Save after changing it here."><span>Windows key</span>
 <span class="seg" id="winlock"><button type="button" data-v="0">Works</button><button type="button" data-v="1">Locked</button></span></div>
 </div>
 <div class="ktt">
@@ -516,7 +525,7 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 <p class="note" style="margin-top:0">A file with every key, the knob, the screen and the lighting settings, to keep or to load on another keyboard. Load from file opens any M87 file (a settings backup, a lighting scene, a start-up lighting) and says what it holds before using it.</p>
 <div class="bar"><button type="button" id="exp" disabled>Save to file</button><button type="button" id="imp" disabled title="Any M87 file: settings backup, lighting scene or start-up lighting (older .m87scene.json and settings files too)">Load from file…</button><button type="button" id="saveall" disabled title="Every card's changes (for example after loading a file) to the keyboard at once">Save everything</button>
 <input type="file" id="impf" accept=".json,application/json" hidden></div>
-<p class="note">Loading a file only changes the page; press "Save to keyboard" to send it.</p>
+<p class="note">Loading a file only changes the page; press "Save everything" to send it.</p>
 <h3 class="bkh">Memory backups</h3>
 <p class="note">Copies of the keyboard's two memory chips, read over the USB cable (they only read; nothing is changed). The <b>screen memory</b> holds the maker's animations: "Factory animations&hellip;" can put them back only from this file, so save it before you install your first animation. The <b>keyboard memory</b> holds the original firmware's settings and the calibration and Bluetooth address unique to your keyboard; this firmware never changes them, so this one is insurance.</p>
 <div class="bar"><button type="button" id="bkscr" class="o" disabled>Back up screen memory&hellip;</button><button type="button" id="bkkb" class="o" disabled>Back up keyboard memory&hellip;</button></div>
@@ -2180,6 +2189,7 @@ for (const [idx, e] of Object.entries(keyEls)) {
 const i = +idx, b = work ? code(work, layer, i) : 0, base = work ? code(work, 0, i) : 0;
 const shown = layer && !b ? base : b;
 e.textContent = i === 14 ? '◉' : work ? (shown ? short(shown) : '') : '';
+e.classList.toggle('longk', e.textContent.length > 3);
 e.classList.toggle('fb', !!(work && layer && !b));
 const parts = i === 14 ? [14, 105, 106] : [i];          // the knob stands for press and both turns
 const differs = (ref) => !!(work && ref) && parts.some((j) => code(work, layer, j) !== code(ref, layer, j));
@@ -2763,11 +2773,18 @@ document.body.appendChild(fr);
 }
 const aiSay = (t, cls) => { $('anaimsg').textContent = t || ''; $('anaimsg').className = 'msg' + (cls ? ' ' + cls : ''); };
 let aiCode = null, aiTry = 0;                          // the code the preview shows; the latest try
+const fixText = (what, err, got, prompt) => `The ${what} you wrote doesn't work on the keyboard's settings page.\nThe error: ${err}\n\nFix it, check the rest for the same kind of mistake, and reply with the complete corrected ${what} only.\n\nWhat you wrote:\n${got}\n\nThe instructions it has to follow:\n${prompt}`;
+async function copyFix(text, tell) {
+try { await navigator.clipboard.writeText(text); tell('Copied: paste it into your AI, then paste its new reply here.', 'ok'); }
+catch (e) { tell('The browser didn\u2019t allow copying. Click the page once and try again.', 'warn'); }
+}
+let aiErr = null;                                      // {code, err}: the last code that didn't run
+$('anfix').onclick = () => { if (aiErr) copyFix(fixText('animation code', aiErr.err, aiErr.code, anPrompt($('anwant').value.trim(), /\bLOOP\s*=\s*false\b/.test(aiErr.code) || anKind() === 'once')), aiSay); };
 async function anPreview() {                           // -> the drawn source, or null
 const code = $('ancode').value.trim(), a = an[3], my = ++aiTry;
 if (!code) { aiSay('Paste the code from your AI first (or press Example).', 'warn'); return null; }
 if (code === aiCode && a.src) { anRestart(3); return a.src; }
-aiSay('Drawing the frames…');
+aiSay('Drawing the frames…'); $('anfix').hidden = true;
 try {
 const src = await anRun(code);
 if (my !== aiTry) return null;                     // newer code is being drawn
@@ -2775,7 +2792,7 @@ a.src = src; a.key = ''; a.n = a.end = src.frames.length; a.d = anSpeed(a); a.sh
 aiCode = code; anRestart(3); $('an3').hidden = false;
 aiSay(`${a.n} frame${a.n > 1 ? 's' : ''} at ${a.d} ms, ${src.once ? 'plays once' : 'loops'}. Only a preview so far: Use as\u2026 puts it in a slot.`, 'ok');
 return src;
-} catch (e) { if (my === aiTry) aiSay('The code didn\u2019t run: ' + e.message + (a.src ? '. The preview still shows the last code that did.' : ''), 'bad'); return null; }
+} catch (e) { if (my === aiTry) { aiErr = { code, err: e.message }; $('anfix').hidden = false; aiSay('The code didn\u2019t run: ' + e.message + (a.src ? '. The preview still shows the last code that did.' : ''), 'bad'); } return null; }
 }
 $('anprev').onclick = anPreview;
 $('ancode').addEventListener('paste', () => setTimeout(anPreview, 0));
@@ -3446,6 +3463,7 @@ const x = hexOfHs(h, sa), [h2, s2] = hueSat(x, '');
 return h2 === h && s2 === sa ? x : `hsv(${h}, ${sa})`;
 }
 function compileScene(src) {
+if (typeof src === 'string') src = src.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '');   // an AI's code fences
 const j = typeof src === 'string' ? (() => { try { return JSON.parse(src); } catch (e) { throw new Error('not valid JSON: ' + e.message); } })() : src;
 const layers = Array.isArray(j) ? j : j && j.layers;
 if (!Array.isArray(layers)) throw new Error('expected {"name": ..., "layers": [...]}');
@@ -3886,17 +3904,21 @@ r.fill(0, 22, 25);
 if (r[2] === 7) {
 r2[7] = EDIT_SCENE;
 if (text !== lpText) {
-lpText = text;
+lpText = text; let err = '';
 try { lpScene(EDIT_SCENE, compileScene(text)); lpNote(`The scene in the editor${offline ? '' : ', not sent to the keyboard until you press Show or Save'}.`); }
-catch (e) { lpNote(`Still the last scene that worked: ${e.message}.`, 'bad'); }
+catch (e) { err = e.message; lpNote(`Still the last scene that worked: ${err}.`, 'bad'); }
+lpFix(text.trim() ? err : '');
 }
-} else { lpText = null; lpNote('This card\u2019s settings.'); }
+} else { if (lpText !== null) lpFix(''); lpText = null; lpNote('This card\u2019s settings.'); }
 if (!(r[1] & 1)) lpNote('The lights are off.');
 lp.mem(lp.x.lp_rgb(), 25).set(r); lp.mem(lp.x.lp_rgb2(), 64).set(r2);
 const now = performance.now() >>> 0;
 if (lpSim && t > lpNext) { lpNext = t + 70 + Math.random() * 150; lpPress(AREAS.typing[Math.floor(Math.random() * AREAS.typing.length)]); }
 lp.x.lp_frame(now); lpDraw();
 }
+let lpErr = '';                                        // the editor's error: the button takes Simulate typing's place
+function lpFix(err) { lpErr = err; $('lpfix').hidden = !err; $('lpsim').hidden = !!err; }
+$('lpfix').onclick = () => copyFix(fixText('JSON', lpErr, $('rsctext').value.trim(), aiPrompt($('rscwant').value.trim())), lpNote);
 const lpPress = (led) => { if (lp && KEYPOS[led]) lp.x.lp_press(KEYPOS[led].idx, performance.now() >>> 0); };
 $('lpsim').onclick = () => { lpSim = !lpSim; $('lpsim').textContent = lpSim ? 'Stop typing' : 'Simulate typing'; };
 $('lpcv').onpointerdown = (e) => {
@@ -4038,7 +4060,7 @@ await readInfo();
 const back = await readSettings(0);
 if (!same(back, buf)) throw new Error('read-back differs from what was sent');
 if (saveIt) { saved = back; sbShown = false; say(`Saved (record #${info.seq}). Takes effect immediately.`, 'ok'); }
-else say('Showing on the keyboard now, not saved: "Save to keyboard" keeps it; unplugging goes back to the saved settings.', 'ok');
+else say('Showing on the keyboard now, not saved: Save keeps it; unplugging goes back to the saved settings.', 'ok');
 ok = true;
 } catch (e) { say((saveIt ? 'Not saved: ' : 'Not sent: ') + e.message + '.', 'bad'); }
 busy = false; draw();
@@ -4097,7 +4119,7 @@ for (const g of [KT_MSG.idle(), KT_MSG.nkro(88), KT_MSG.six(88, true), KT_MSG.si
 const s = document.createElement('span'); s.className = 'ghost'; s.setAttribute('aria-hidden', 'true'); s.textContent = g; $('ktNoteW').appendChild(s);
 }
 const ktName = (i) => i === 14 ? 'Knob' : work ? name(code(work, 0, i)) : 'key ' + i;
-function ktLabels() { for (const [i, e] of Object.entries(ktEls)) if (+i !== 14) e.textContent = work ? short(code(work, 0, +i)) || '' : ''; nkDraw(); }
+function ktLabels() { for (const [i, e] of Object.entries(ktEls)) if (+i !== 14) { e.textContent = work ? short(code(work, 0, +i)) || '' : ''; e.classList.toggle('longk', e.textContent.length > 3); } nkDraw(); }
 function ktShow(down) {
 for (const [i, e] of Object.entries(ktEls)) { e.classList.toggle('dn', down.has(+i)); e.classList.toggle('mx', ktMaxSet.has(+i) && !down.has(+i)); }
 $('ktNow').textContent = dev ? down.size : '—';
@@ -4602,8 +4624,29 @@ try { ds = await navigator.hid.requestDevice({ filters: HID_FILTERS }); }
 catch (e) { return e.name === 'SecurityError' ? noHid(true) : say('No keyboard chosen.'); }
 const d = ds.find((x) => x.collections.some((c) => c.usagePage === 0xFFEF)) || ds.find(isVia);
 if (!d) return say('No keyboard chosen.');
-try { if (!d.opened) await d.open(); } catch (e) { return say('Could not open the keyboard: ' + e.message, 'bad'); }
+try { if (!d.opened) await d.open(); } catch (e) { return openHelp(d, e); }
+$('openhelp').hidden = true;
 connect(isVia(d) ? new ViaDev(d) : new HidDev(d));
+};
+const UDEV = 'printf \'%s\\n\' \'KERNEL=="hidraw*", ATTRS{idVendor}=="320f", ATTRS{idProduct}=="5055", TAG+="uaccess"\' '
++ '\'KERNEL=="hidraw*", KERNELS=="0005:320F:5055.*", TAG+="uaccess"\' | sudo tee /etc/udev/rules.d/70-m87.rules '
++ '&& sudo udevadm control --reload-rules && sudo udevadm trigger';
+function openHelp(d, e) {
+const ua = navigator.userAgent, cros = /\bCrOS\b/.test(ua), linux = !cros && /Linux/.test(ua) && !/Android/.test(ua);
+const ours = (d.productName || '').startsWith('M87 safe shell');
+$('openhelpP').textContent = cros
+? (ours ? 'ChromeOS didn\u2019t let the page open the keyboard. Unplug it, plug it back in by cable (switch on USB) and connect again. On a school or work Chromebook, an administrator may have blocked it.'
+: 'ChromeOS blocks web pages from the original firmware\u2019s update channel, because it shares a USB connection with the keys. Install the M87 firmware once from a Windows PC, a Mac or Linux; after that this page should work here over the cable. (Over Bluetooth, ChromeOS probably blocks it too.)')
+: linux ? 'Linux usually keeps web pages away from keyboards until you allow it. Run this once in a terminal, then unplug the keyboard, plug it back in and connect again. It lets programs you run talk to this keyboard directly, which includes reading its keys.'
+: 'Another tab or program is probably using it: close other tabs with this page, and the maker\u2019s tools. Then unplug the keyboard, plug it back in and connect again.';
+$('openhelpCmd').hidden = !linux; $('openhelpCode').textContent = UDEV;
+$('openhelpE').textContent = 'The browser said: ' + e.message;
+$('openhelp').hidden = false; $('openhelp').scrollIntoView({ block: 'nearest' });
+say('The keyboard couldn\u2019t be opened: see the top of the page.', 'bad');
+}
+$('openhelpCopy').onclick = async () => {
+try { await navigator.clipboard.writeText(UDEV); $('openhelpCopy').textContent = 'Copied'; setTimeout(() => { $('openhelpCopy').textContent = 'Copy'; }, 2000); }
+catch (e) { getSelection().selectAllChildren($('openhelpCode')); }
 };
 $('exp').onclick = () => {
 if (!work) return;
@@ -4662,6 +4705,7 @@ const kb = all.find((x) => x.vendorId === 0x320F && x.productId === 0x5055 && x.
 const d = kb;                                         // never the dongle (parked tunnel)
 if (!d) return;
 try { if (!d.opened) await d.open(); } catch (e) { return; }
+$('openhelp').hidden = true;
 connect(new HidDev(d));
 }
 if (DEMO) { $('name').textContent = 'M87 keyboard (demo)'; $('auto').disabled = true; }

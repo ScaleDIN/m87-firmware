@@ -11,6 +11,11 @@
 <p id="nohidP">Firefox and Safari don't have WebHID, the USB access this page needs. Open this same file in <b>Chrome</b> or <b>Edge</b> (or another Chromium browser) on a computer. Nothing needs installing.</p>
 <p class="note">To look around without a keyboard: <a href="?demo">open the demo</a>.</p></section>
 
+<section class="card nohid" id="openhelp" hidden><h2>The keyboard couldn't be opened</h2>
+<p id="openhelpP"></p>
+<div id="openhelpCmd"><pre id="openhelpCode"></pre><button type="button" id="openhelpCopy">Copy</button></div>
+<p class="note" id="openhelpE"></p></section>
+
 <section class="card fwcard" id="fwcard" hidden><h2 id="fwh">Install the M87 firmware</h2>
 <p id="fwlead"></p>
 <div class="bar"><button type="button" id="fwinst">Install firmware</button><button type="button" id="fwlater" class="d" hidden>Not now</button><button type="button" id="fwclose" class="o" hidden>Close</button><span class="sp"></span></div>
@@ -111,7 +116,7 @@
 <div class="bar"><span class="seg" id="ankind"><button type="button" data-v="loop" title="For animations 1 and 2: the last frame flows back into the first">Loops</button><button type="button" data-v="once" title="For the boot animation: it builds up to a final picture and stays there, never back to the start">Plays once</button></span>
 <button type="button" id="anai" title="Copies your request plus the drawing format; paste it into ChatGPT, Claude or any AI, then paste its code below">Copy AI prompt</button><span class="mut">then paste its reply below</span></div>
 <textarea id="ancode" rows="10" spellcheck="false" aria-label="Animation code from your AI" placeholder="const FRAMES = 40; const FRAME_MS = 80; function draw(ctx, f, n, t) { ... }"></textarea>
-<div class="bar"><button type="button" id="anprev" title="Play it here; nothing goes into a slot or to the keyboard. Pasting code does this by itself">Preview</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
+<div class="bar"><button type="button" id="anprev" title="Play it here; nothing goes into a slot or to the keyboard. Pasting code does this by itself">Preview</button><button type="button" id="anfix" hidden title="Copies the error, the code and the instructions, for your AI to correct it">Copy fix request</button><span class="sp"></span><button type="button" id="anex" class="o">Example</button></div>
 <div id="an3" class="anpv" hidden><canvas id="an3cv" width="240" height="135" title="Preview at the screen's own size and colours"></canvas>
 <div class="bar anplay"><button type="button" class="o" data-a="play">Pause</button><button type="button" class="o" data-a="restart">Restart</button><span class="sp"></span><small class="mut" data-a="pos"></small></div></div>
 <div class="bar"><button type="button" id="anrun0" class="o">Use as animation 1</button><button type="button" id="anrun1" class="o">Use as animation 2</button><button type="button" id="anrun2" class="o">Use as boot animation</button></div>
@@ -127,7 +132,7 @@
 
 <section class="card" id="rgbcard"><div class="bar"><h2>RGB lighting</h2><span class="sp"></span><i class="rsw" id="rsw" title="Chosen colour"></i></div>
 <div class="lpv" id="lpv"><canvas id="lpcv" tabindex="0" role="img" aria-label="Lighting preview: click keys, or select it and type" title="What the lights do, drawn by the keyboard's own lighting code. Click a key, or select the picture and type."></canvas>
-<div class="bar"><small class="mut small" id="lpmsg"></small><span class="sp"></span><button type="button" class="o" id="lpsim" title="Random key presses, for effects that react to typing">Simulate typing</button></div></div>
+<div class="bar"><small class="mut small" id="lpmsg"></small><span class="sp"></span><button type="button" id="lpfix" hidden title="Copies the error, the scene and the instructions, for your AI to correct it">Copy fix request</button><button type="button" class="o" id="lpsim" title="Random key presses, for effects that react to typing">Simulate typing</button></div></div>
 <form class="ctl" id="rf" onsubmit="return false">
 <div class="crow prow" title="The lights' look (effect, colours, brightness, speed, zones, colour balance; with firmware protocol 10 also the custom scene). Load shows it on the keyboard; Save keeps it there."><span>Presets <small class="mut" id="rpwhere"></small></span>
 <span class="prs"><select id="rpsel" aria-label="Preset"></select><button type="button" id="rpload">Load</button><button type="button" id="rpsave">Save as&hellip;</button><button type="button" id="rpdel" class="d">Delete</button></span></div>
@@ -183,11 +188,11 @@
 <section class="card" id="ktcard"><div class="bar"><h2>Key test</h2><span class="sp"></span>
 <button type="button" id="ktReset" title="Start counting again">Reset</button></div>
 <div class="ctl">
-<div class="crow" title="All keys: the computer gets every key you hold (n-key rollover). 6 keys: the classic limit, for a PC, KVM switch or game that has trouble with NKRO. A BIOS always gets 6 keys. Press Save to keyboard after changing it."><span>Keys sent at once</span>
+<div class="crow" title="All keys: the computer gets every key you hold (n-key rollover). 6 keys: the classic limit, for a PC, KVM switch or game that has trouble with NKRO. A BIOS always gets 6 keys. Press Save after changing it."><span>Keys sent at once</span>
 <span class="seg" id="nkro"><button type="button" data-v="0">All keys (NKRO)</button><button type="button" data-v="1">6 keys</button></span></div>
-<div class="crow" title="Mac: Alt and the Windows key swap places, so they act as Option and Cmd. Fn+Tab on the keyboard switches it too. Press Save to keyboard after changing it here."><span>Computer</span>
+<div class="crow" title="Mac: Alt and the Windows key swap places, so they act as Option and Cmd. Fn+Tab on the keyboard switches it too. Press Save after changing it here."><span>Computer</span>
 <span class="seg" id="osmode"><button type="button" data-v="0">Windows</button><button type="button" data-v="1">Mac</button></span></div>
-<div class="crow" title="Locked: the Windows key does nothing (Windows mode only), so a stray press doesn't leave a full-screen game. Fn+Left Win on the keyboard switches it too, and the WIN widget on the screen shows a padlock. Press Save to keyboard after changing it here."><span>Windows key</span>
+<div class="crow" title="Locked: the Windows key does nothing (Windows mode only), so a stray press doesn't leave a full-screen game. Fn+Left Win on the keyboard switches it too, and the WIN widget on the screen shows a padlock. Press Save after changing it here."><span>Windows key</span>
 <span class="seg" id="winlock"><button type="button" data-v="0">Works</button><button type="button" data-v="1">Locked</button></span></div>
 </div>
 <div class="ktt">
@@ -208,7 +213,7 @@
 <p class="note" style="margin-top:0">A file with every key, the knob, the screen and the lighting settings, to keep or to load on another keyboard. Load from file opens any M87 file (a settings backup, a lighting scene, a start-up lighting) and says what it holds before using it.</p>
 <div class="bar"><button type="button" id="exp" disabled>Save to file</button><button type="button" id="imp" disabled title="Any M87 file: settings backup, lighting scene or start-up lighting (older .m87scene.json and settings files too)">Load from file…</button><button type="button" id="saveall" disabled title="Every card's changes (for example after loading a file) to the keyboard at once">Save everything</button>
 <input type="file" id="impf" accept=".json,application/json" hidden></div>
-<p class="note">Loading a file only changes the page; press "Save to keyboard" to send it.</p>
+<p class="note">Loading a file only changes the page; press "Save everything" to send it.</p>
 <h3 class="bkh">Memory backups</h3>
 <p class="note">Copies of the keyboard's two memory chips, read over the USB cable (they only read; nothing is changed). The <b>screen memory</b> holds the maker's animations: "Factory animations&hellip;" can put them back only from this file, so save it before you install your first animation. The <b>keyboard memory</b> holds the original firmware's settings and the calibration and Bluetooth address unique to your keyboard; this firmware never changes them, so this one is insurance.</p>
 <div class="bar"><button type="button" id="bkscr" class="o" disabled>Back up screen memory&hellip;</button><button type="button" id="bkkb" class="o" disabled>Back up keyboard memory&hellip;</button></div>

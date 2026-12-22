@@ -388,6 +388,7 @@
       const i = +idx, b = work ? code(work, layer, i) : 0, base = work ? code(work, 0, i) : 0;
       const shown = layer && !b ? base : b;
       e.textContent = i === 14 ? '◉' : work ? (shown ? short(shown) : '') : '';
+      e.classList.toggle('longk', e.textContent.length > 3);
       e.classList.toggle('fb', !!(work && layer && !b));
       const parts = i === 14 ? [14, 105, 106] : [i];          // the knob stands for press and both turns
       const differs = (ref) => !!(work && ref) && parts.some((j) => code(work, layer, j) !== code(ref, layer, j));
@@ -1014,11 +1015,19 @@ What I want: ${want || '(describe it here)'}`;
   // the preview under the code box: no slot involved; "Use as" takes the frames it already drew
   const aiSay = (t, cls) => { $('anaimsg').textContent = t || ''; $('anaimsg').className = 'msg' + (cls ? ' ' + cls : ''); };
   let aiCode = null, aiTry = 0;                          // the code the preview shows; the latest try
+  // what an AI needs to mend its own answer, also in a new chat: the error, its answer, and the whole format again
+  const fixText = (what, err, got, prompt) => `The ${what} you wrote doesn't work on the keyboard's settings page.\nThe error: ${err}\n\nFix it, check the rest for the same kind of mistake, and reply with the complete corrected ${what} only.\n\nWhat you wrote:\n${got}\n\nThe instructions it has to follow:\n${prompt}`;
+  async function copyFix(text, tell) {
+    try { await navigator.clipboard.writeText(text); tell('Copied: paste it into your AI, then paste its new reply here.', 'ok'); }
+    catch (e) { tell('The browser didn\u2019t allow copying. Click the page once and try again.', 'warn'); }
+  }
+  let aiErr = null;                                      // {code, err}: the last code that didn't run
+  $('anfix').onclick = () => { if (aiErr) copyFix(fixText('animation code', aiErr.err, aiErr.code, anPrompt($('anwant').value.trim(), /\bLOOP\s*=\s*false\b/.test(aiErr.code) || anKind() === 'once')), aiSay); };
   async function anPreview() {                           // -> the drawn source, or null
     const code = $('ancode').value.trim(), a = an[3], my = ++aiTry;
     if (!code) { aiSay('Paste the code from your AI first (or press Example).', 'warn'); return null; }
     if (code === aiCode && a.src) { anRestart(3); return a.src; }
-    aiSay('Drawing the frames…');
+    aiSay('Drawing the frames…'); $('anfix').hidden = true;
     try {
       const src = await anRun(code);
       if (my !== aiTry) return null;                     // newer code is being drawn
@@ -1026,7 +1035,7 @@ What I want: ${want || '(describe it here)'}`;
       aiCode = code; anRestart(3); $('an3').hidden = false;
       aiSay(`${a.n} frame${a.n > 1 ? 's' : ''} at ${a.d} ms, ${src.once ? 'plays once' : 'loops'}. Only a preview so far: Use as\u2026 puts it in a slot.`, 'ok');
       return src;
-    } catch (e) { if (my === aiTry) aiSay('The code didn\u2019t run: ' + e.message + (a.src ? '. The preview still shows the last code that did.' : ''), 'bad'); return null; }
+    } catch (e) { if (my === aiTry) { aiErr = { code, err: e.message }; $('anfix').hidden = false; aiSay('The code didn\u2019t run: ' + e.message + (a.src ? '. The preview still shows the last code that did.' : ''), 'bad'); } return null; }
   }
   $('anprev').onclick = anPreview;
   $('ancode').addEventListener('paste', () => setTimeout(anPreview, 0));
@@ -1742,6 +1751,7 @@ What I want: ${want || '(describe it here)'}`;
   }
   // JSON (object or text) -> 224 bytes; throws an Error with a readable message
   function compileScene(src) {
+    if (typeof src === 'string') src = src.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '');   // an AI's code fences
     const j = typeof src === 'string' ? (() => { try { return JSON.parse(src); } catch (e) { throw new Error('not valid JSON: ' + e.message); } })() : src;
     const layers = Array.isArray(j) ? j : j && j.layers;
     if (!Array.isArray(layers)) throw new Error('expected {"name": ..., "layers": [...]}');
@@ -2206,17 +2216,21 @@ ${want || '(describe the lighting here)'}`;
     if (r[2] === 7) {
       r2[7] = EDIT_SCENE;
       if (text !== lpText) {
-        lpText = text;
+        lpText = text; let err = '';
         try { lpScene(EDIT_SCENE, compileScene(text)); lpNote(`The scene in the editor${offline ? '' : ', not sent to the keyboard until you press Show or Save'}.`); }
-        catch (e) { lpNote(`Still the last scene that worked: ${e.message}.`, 'bad'); }
+        catch (e) { err = e.message; lpNote(`Still the last scene that worked: ${err}.`, 'bad'); }
+        lpFix(text.trim() ? err : '');
       }
-    } else { lpText = null; lpNote('This card\u2019s settings.'); }
+    } else { if (lpText !== null) lpFix(''); lpText = null; lpNote('This card\u2019s settings.'); }
     if (!(r[1] & 1)) lpNote('The lights are off.');
     lp.mem(lp.x.lp_rgb(), 25).set(r); lp.mem(lp.x.lp_rgb2(), 64).set(r2);
     const now = performance.now() >>> 0;
     if (lpSim && t > lpNext) { lpNext = t + 70 + Math.random() * 150; lpPress(AREAS.typing[Math.floor(Math.random() * AREAS.typing.length)]); }
     lp.x.lp_frame(now); lpDraw();
   }
+  let lpErr = '';                                        // the editor's error: the button takes Simulate typing's place
+  function lpFix(err) { lpErr = err; $('lpfix').hidden = !err; $('lpsim').hidden = !!err; }
+  $('lpfix').onclick = () => copyFix(fixText('JSON', lpErr, $('rsctext').value.trim(), aiPrompt($('rscwant').value.trim())), lpNote);
   const lpPress = (led) => { if (lp && KEYPOS[led]) lp.x.lp_press(KEYPOS[led].idx, performance.now() >>> 0); };
   $('lpsim').onclick = () => { lpSim = !lpSim; $('lpsim').textContent = lpSim ? 'Stop typing' : 'Simulate typing'; };
   $('lpcv').onpointerdown = (e) => {
@@ -2368,7 +2382,7 @@ ${want || '(describe the lighting here)'}`;
       const back = await readSettings(0);
       if (!same(back, buf)) throw new Error('read-back differs from what was sent');
       if (saveIt) { saved = back; sbShown = false; say(`Saved (record #${info.seq}). Takes effect immediately.`, 'ok'); }
-      else say('Showing on the keyboard now, not saved: "Save to keyboard" keeps it; unplugging goes back to the saved settings.', 'ok');
+      else say('Showing on the keyboard now, not saved: Save keeps it; unplugging goes back to the saved settings.', 'ok');
       ok = true;
     } catch (e) { say((saveIt ? 'Not saved: ' : 'Not sent: ') + e.message + '.', 'bad'); }
     busy = false; draw();
@@ -2437,7 +2451,7 @@ ${want || '(describe the lighting here)'}`;
     const s = document.createElement('span'); s.className = 'ghost'; s.setAttribute('aria-hidden', 'true'); s.textContent = g; $('ktNoteW').appendChild(s);
   }
   const ktName = (i) => i === 14 ? 'Knob' : work ? name(code(work, 0, i)) : 'key ' + i;
-  function ktLabels() { for (const [i, e] of Object.entries(ktEls)) if (+i !== 14) e.textContent = work ? short(code(work, 0, +i)) || '' : ''; nkDraw(); }
+  function ktLabels() { for (const [i, e] of Object.entries(ktEls)) if (+i !== 14) { e.textContent = work ? short(code(work, 0, +i)) || '' : ''; e.classList.toggle('longk', e.textContent.length > 3); } nkDraw(); }
   function ktShow(down) {
     for (const [i, e] of Object.entries(ktEls)) { e.classList.toggle('dn', down.has(+i)); e.classList.toggle('mx', ktMaxSet.has(+i) && !down.has(+i)); }
     $('ktNow').textContent = dev ? down.size : '—';
@@ -2980,8 +2994,32 @@ ${want || '(describe the lighting here)'}`;
     catch (e) { return e.name === 'SecurityError' ? noHid(true) : say('No keyboard chosen.'); }
     const d = ds.find((x) => x.collections.some((c) => c.usagePage === 0xFFEF)) || ds.find(isVia);
     if (!d) return say('No keyboard chosen.');
-    try { if (!d.opened) await d.open(); } catch (e) { return say('Could not open the keyboard: ' + e.message, 'bad'); }
+    try { if (!d.opened) await d.open(); } catch (e) { return openHelp(d, e); }
+    $('openhelp').hidden = true;
     connect(isVia(d) ? new ViaDev(d) : new HidDev(d));
+  };
+  // The browser listed the keyboard but the system wouldn't open it: say why, for this system. ChromeOS refuses a USB
+  // interface that also carries keyboard or mouse input (the original firmware's; Bluetooth's); Linux keeps /dev/hidraw*
+  // to root until a udev rule says otherwise.
+  const UDEV = 'printf \'%s\\n\' \'KERNEL=="hidraw*", ATTRS{idVendor}=="320f", ATTRS{idProduct}=="5055", TAG+="uaccess"\' '
+    + '\'KERNEL=="hidraw*", KERNELS=="0005:320F:5055.*", TAG+="uaccess"\' | sudo tee /etc/udev/rules.d/70-m87.rules '
+    + '&& sudo udevadm control --reload-rules && sudo udevadm trigger';
+  function openHelp(d, e) {
+    const ua = navigator.userAgent, cros = /\bCrOS\b/.test(ua), linux = !cros && /Linux/.test(ua) && !/Android/.test(ua);
+    const ours = (d.productName || '').startsWith('M87 safe shell');
+    $('openhelpP').textContent = cros
+      ? (ours ? 'ChromeOS didn\u2019t let the page open the keyboard. Unplug it, plug it back in by cable (switch on USB) and connect again. On a school or work Chromebook, an administrator may have blocked it.'
+        : 'ChromeOS blocks web pages from the original firmware\u2019s update channel, because it shares a USB connection with the keys. Install the M87 firmware once from a Windows PC, a Mac or Linux; after that this page should work here over the cable. (Over Bluetooth, ChromeOS probably blocks it too.)')
+      : linux ? 'Linux usually keeps web pages away from keyboards until you allow it. Run this once in a terminal, then unplug the keyboard, plug it back in and connect again. It lets programs you run talk to this keyboard directly, which includes reading its keys.'
+      : 'Another tab or program is probably using it: close other tabs with this page, and the maker\u2019s tools. Then unplug the keyboard, plug it back in and connect again.';
+    $('openhelpCmd').hidden = !linux; $('openhelpCode').textContent = UDEV;
+    $('openhelpE').textContent = 'The browser said: ' + e.message;
+    $('openhelp').hidden = false; $('openhelp').scrollIntoView({ block: 'nearest' });
+    say('The keyboard couldn\u2019t be opened: see the top of the page.', 'bad');
+  }
+  $('openhelpCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(UDEV); $('openhelpCopy').textContent = 'Copied'; setTimeout(() => { $('openhelpCopy').textContent = 'Copy'; }, 2000); }
+    catch (e) { getSelection().selectAllChildren($('openhelpCode')); }
   };
   $('exp').onclick = () => {
     if (!work) return;
@@ -3045,6 +3083,7 @@ ${want || '(describe the lighting here)'}`;
     const d = kb;                                         // never the dongle (parked tunnel)
     if (!d) return;
     try { if (!d.opened) await d.open(); } catch (e) { return; }
+    $('openhelp').hidden = true;
     connect(new HidDev(d));
   }
   if (DEMO) { $('name').textContent = 'M87 keyboard (demo)'; $('auto').disabled = true; }

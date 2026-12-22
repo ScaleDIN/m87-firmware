@@ -197,3 +197,7 @@ button.jobbtn,button.jobbtn:disabled{outline:2px solid var(--acc);outline-offset
 @media (min-height:700px){#rgbcard{overflow:visible}.lpv{position:sticky;top:0;z-index:3}}   /* stays in view while the sliders below are moved */
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}.msg.warn{color:var(--warn)}   /* the kit's .msg grey would win */
 .jobt .msg{min-height:0}
+.kb .k.longk{padding:0;font-size:clamp(5px,calc(var(--u) * .27),12px);letter-spacing:-.02em}   /* Home, PgUp fit a 1u key */
+#openhelpCode{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;font:12px/1.4 ui-monospace,Consolas,monospace}
+@media (max-width:600px){.ctl .crow.prow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.kb .k:not(.longk):not(.knob){padding:0;font-size:max(6px,calc(var(--u) * .36));letter-spacing:-.02em}}   /* Esc, F10 on a phone */
